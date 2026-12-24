@@ -22,12 +22,15 @@ paths:
 ## Style
 
 - Package source uses named exports only, and every public symbol goes through `src/index.ts`.
-- Relative imports have no extension. Type-only imports use `import type` or an
+- Relative imports have no extension, except `.svelte` components and
+  `packages/test-utils/src/index.ts`, which uses `.js`. Type-only imports use `import type` or an
   inline `type`.
 - Private class state uses `#private` fields.
 - Errors shown to users start with `[isorouter]`.
-- `any` is allowed only where ESLint already exempts it (`src/types.ts`), to
-  erase the component or route type.
+- `any` is allowed only to erase the component or route type, where ESLint
+  already exempts it: `src/types.ts` in core and React, and
+  `src/reactive.svelte.ts` plus one inline disable in `src/types.ts` in Svelte.
+  Vue has no exemption.
 - Comments explain why, not what.
 - `.d.ts` files for core, React and Vue come from a separate `tsc` pass. Do not
   switch to rolldown's `--dts`: it injects a deprecated `baseUrl`.

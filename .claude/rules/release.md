@@ -25,7 +25,10 @@ paths:
 ## Channels
 
 - `master` is the stable line. The `release` job in `.github/workflows/ci.yml`
-  opens a "Version Packages" PR and publishes to `latest` when it is merged.
+  opens a "Version Packages" PR and publishes to `latest` when it is merged. It
+  needs the `NPM_TOKEN` repository secret.
+- The docs site deploys only from `master` (`.github/workflows/docs.yml`), so
+  docs changes on `2.x` stay unpublished until they reach `master`.
 - `2.x` is the next-major line, in changesets pre mode (`.changeset/pre.json`).
   Alphas are published by hand; the steps are in `CONTRIBUTING.md`.
 - Publish only with `changeset publish`, which honours pre mode. A bare

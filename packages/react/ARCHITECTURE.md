@@ -55,6 +55,7 @@ matched component chain. Routing logic stays in core.
 `test/components.test.tsx`:
 
 - "starts the router on mount and stops it on unmount"
+- "does not leak a subscription when effects double-fire"
 - "renders the loading prop before the first commit"
 - "renders null for a not-found status when no notFound prop is given"
 - "renders null for an error status when no error prop is given"
@@ -64,7 +65,6 @@ matched component chain. Routing logic stays in core.
 `test/hooks.test.tsx`:
 
 - "returns the current snapshot and re-renders on commit without tearing"
-- "does not leak a subscription when effects double-fire"
 - "returns a referentially stable callback that forwards to router.navigate"
 
 The two "renders null" tests pass no `loading` prop either.

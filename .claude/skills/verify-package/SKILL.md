@@ -32,7 +32,8 @@ npm run test:e2e -w @isorouter/<package>
 
 - E2e needs `npx playwright install chromium` once per machine. For core,
   `test:e2e` covers both the native API and the polyfill.
-- `@isorouter/test-utils` only has `check`.
+- `@isorouter/test-utils` has no build and no tests. Run its `check`, then the
+  unit tests of the four public packages.
 - If only formatting or lint fails: `npm run format -w …`, `npm run lint:fix -w …`.
 
 ## 4. Docs and changeset

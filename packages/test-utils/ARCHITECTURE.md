@@ -14,8 +14,9 @@ the part of `window.navigation` that core's `Router` touches.
    runs in a microtask, and `finished` settles with it. `committed` resolves
    without waiting for the handler.
 4. `dispatchNavigate` simulates navigation the browser starts itself, such as a
-   link click, hash change, download or form submission. It returns the event, so
-   a test can assert on `intercepted`.
+   link click, hash change, download or form submission. It calls the handler
+   synchronously and ignores its promise. It returns the event, so a test can
+   assert on `intercepted`.
 
 ## Invariants
 
@@ -28,8 +29,9 @@ the part of `window.navigation` that core's `Router` touches.
 
 Differences from the real API. Cover these with e2e tests:
 
-- The event `signal` never aborts. Supersession is exercised only through the
-  router's own `AbortController`.
+- The fake never aborts the event `signal`. A test can pass its own `signal` to
+  `dispatchNavigate` and abort that; otherwise supersession is exercised only
+  through the router's own `AbortController`.
 - `location` does not change after a navigation.
 - A navigation that is not intercepted leaves history alone and resolves. No
   document load happens.

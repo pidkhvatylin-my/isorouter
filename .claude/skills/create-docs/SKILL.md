@@ -30,7 +30,8 @@ A new page also needs an entry in `themeConfig.sidebar` in
 - Links between pages are relative and have no extension: `./guards`.
 - For the same thing in several frameworks, use `::: code-group` with the tabs
   `[Svelte 5]`, `[React]`, `[Vue 3]`.
-- In `docs/guide/` and `docs/api/core.md`, use `ts twoslash` fences. They are
+- In `docs/guide/` and `docs/api/core.md`, use `ts twoslash` fences for new
+  samples. A few older ones there are plain `ts`. Twoslash fences are
   type-checked against the built packages. Put setup above `// ---cut---`.
 - `tsx`, `vue`, `svelte` and plain `ts` fences are **not** checked. Compare each
   import, prop and signature in them with the source yourself.
@@ -41,8 +42,11 @@ A new page also needs an entry in `themeConfig.sidebar` in
 
 ```sh
 npm run build        # twoslash reads the built packages
-npm run docs:build   # fails on type errors and dead links
+npm run docs:build   # type-checks twoslash samples and checks links
+npm run docs:dev     # live preview; docs:preview serves the last build
 ```
+
+The site deploys only from `master`, so changes on `2.x` do not appear yet.
 
 Report which code samples were type-checked and which you only read against the
 source.

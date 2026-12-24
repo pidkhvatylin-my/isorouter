@@ -36,8 +36,10 @@ matched component chain. Routing logic stays in core.
 - **`loading` between pages.** The previous components stay while navigating, so
   `loading` shows only when there is nothing to keep: before the first commit,
   or when leaving an error or not-found state.
-- **Changing the `router` prop is not supported.** The context keeps the first
-  router, and the new one is never started.
+- **Changing the `router` prop is not supported.** `Router.svelte` reads from
+  the new router, which is never started, so the screen goes blank. The context
+  keeps the first one for `Outlet` and `Link`. On unmount `stop()` goes to the
+  new one, so the first keeps its `navigate` listener.
 - **`Link` outside `<Router>`** renders a plain link that is never active.
   `getRouter()` and `Outlet` have no such guard and throw a `TypeError`.
 - **`Link` props.** Remaining props are spread last, so a caller's
