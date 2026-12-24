@@ -17,7 +17,7 @@ const EXTERNAL_NAMES = new Set(
   // Changesets and npm config keys, platform and framework APIs, tool names.
   `fixed ignore publishConfig currentEntry entries transition traverseTo
    reload TypeError useState reactive ref pnpm yarn paths markRaw latest
-   baseUrl major minor patch $el
+   baseUrl major minor patch $el NPM_TOKEN
    any never string void undefined true false`.split(/\s+/),
 );
 
@@ -43,10 +43,6 @@ const code = files.filter((file) =>
 const words = new Set(
   code.flatMap((file) => read(file).match(/[\w$]+/g) ?? []),
 );
-const tests = code
-  .filter((file) => /\.(test|spec)\./.test(file))
-  .map(read)
-  .join("\n");
 const scripts = Object.fromEntries(
   files
     .filter((file) => /^(packages\/[^/]+\/)?package\.json$/.test(file))
@@ -114,10 +110,19 @@ for (const doc of docs) {
       report(`unknown name ${raw}`);
   }
 
-  // Quoted test names, listed as `- "name"` under "## Tests".
+  // Quoted test names, listed as `- "name"` under "## Tests", must be in the
+  // file named above the list.
   const section = /^## Tests\n([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(text)?.[1];
-  for (const [, name] of (section ?? "").matchAll(/^- "(.+)"$/gm))
-    if (!tests.includes(name)) report(`no test named "${name}"`);
+  let testFile;
+  for (const line of (section ?? "").split("\n")) {
+    const path = /^`([^`]+\.(?:test|spec)\.[\w.]+)`/.exec(line)?.[1];
+    if (path) testFile = join(pkg ?? ".", path);
+    const name = /^- "(.+)"$/.exec(line)?.[1];
+    if (!name) continue;
+    if (!testFile) report(`no test file named above "${name}"`);
+    else if (!files.includes(testFile) || !read(testFile).includes(name))
+      report(`no test named "${name}" in ${testFile}`);
+  }
 
   // Rule scopes: every glob in `paths` must match something.
   if (doc.startsWith(".claude/rules/")) {
