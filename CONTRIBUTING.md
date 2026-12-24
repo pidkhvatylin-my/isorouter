@@ -13,8 +13,7 @@ npm install
 npm run build
 ```
 
-Node `^20.19.0 || >=22.12.0` is required (see `.nvmrc` for the version CI
-uses).
+Node 22.13 or later is required. CI runs the version in `.nvmrc`.
 
 ## Working in a package
 

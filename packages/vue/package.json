@@ -21,7 +21,7 @@
   ],
   "type": "module",
   "engines": {
-    "node": "^20.19.0 || >=22.12.0"
+    "node": ">=22.13.0"
   },
   "sideEffects": false,
   "files": [
@@ -57,7 +57,7 @@
     "@eslint/js": "^10.0.1",
     "@isorouter/test-utils": "^1.0.0",
     "@playwright/test": "^1.60.0",
-    "@types/node": "^24.13.2",
+    "@types/node": "^22.13.0",
     "@vitest/coverage-v8": "^4.1.0",
     "@vue/test-utils": "^2.4.11",
     "eslint": "^10.5.0",
