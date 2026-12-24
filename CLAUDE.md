@@ -54,7 +54,7 @@ npm run test:e2e -w @isorouter/react     # needs `npx playwright install chromiu
   load only when you touch matching files.
 - Skills: `verify-package` before calling work done, `update-changelog` for
   published changes, `create-docs` for user docs, `sync-architecture` after
-  changing `src/`.
+  changing `src/`, `create-pr` to open or update a pull request.
 - Hooks block hand edits to package changelogs and `dist/`, pnpm/yarn, bare
   `npm publish`, and `Co-Authored-By` lines in commits.
 - `node scripts/check-ai-docs.mjs` verifies the paths, scripts, symbols and
