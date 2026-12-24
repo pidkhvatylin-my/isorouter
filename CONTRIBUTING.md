@@ -88,6 +88,22 @@ have no npm provenance, which is acceptable for alphas.
 Install an alpha explicitly with `npm i @isorouter/core@alpha`; a plain
 `npm i` still resolves stable 1.x from `latest`.
 
+## Architecture notes and Claude Code
+
+Each package has an `ARCHITECTURE.md` that explains how it works, its edge cases
+and its known issues. They are useful to people as well as to AI tools. If you
+change behaviour in `src/`, update the matching file in the same PR, then run:
+
+```sh
+node scripts/check-ai-docs.mjs   # paths, names, scripts and test names exist
+```
+
+The repo also ships a [Claude Code](https://code.claude.com/docs) setup:
+`CLAUDE.md` files, plus rules, skills and hooks in `.claude/`. The hooks run on
+your machine when you use Claude Code here. They format edited files and block a
+few commands, such as pnpm and a bare `npm publish`. Keep personal settings in
+`CLAUDE.local.md` or `.claude/settings.local.json`; both are gitignored.
+
 ## Pull requests
 
 - Keep PRs focused — one logical change per PR.
