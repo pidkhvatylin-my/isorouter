@@ -52,10 +52,11 @@ These are how the code behaves today. Do not describe them as intended, and do
 not fix them as a side effect of other work.
 
 - **Long param routes outrank static + splat.** For `/files/1/2`, `:a/:b/:c`
-  (12) beats `files/*` (10), regardless of order. The comment on `SEGMENT_SCORE`
-  and the user docs say static always wins.
+  (12) beats `files/*` (10), regardless of order.
 - **Score-0 ties.** `*`, `/` and pathless routes all score 0, so order decides.
-  A `*` declared first shadows `/` and every pathless layout after it.
+  A `*` declared first shadows `/` and every pathless layout after it. A pathless
+  layout without an index route, declared before `/`, matches `/` alone, so the
+  `/` route never renders.
 - **Pathless layouts rank low.** A sibling `:id` beats a pathless layout that
   contains a static `about`.
 - **Splat in the middle.** `a/*/b` matches everything under `/a` and ignores

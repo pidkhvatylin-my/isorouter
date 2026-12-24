@@ -268,8 +268,9 @@ Place the `declare module` block in the same file as `createRouter`. TypeScript
 merges it globally — `useNavigate()` in any composable or component now accepts
 only `"/"` or `"/about"`, and invalid paths become compile-time errors.
 
-Without the augmentation `useRouter()` returns `AnyVueRouter` and
-`useNavigate()` accepts any string, which is the same behaviour as before.
+Without the augmentation `useRouter()` returns `AnyVueRouter`, and the path
+parameter of `useNavigate()` has type `never`, so TypeScript rejects every path.
+Register your router before you use `useNavigate()`.
 
 See [Type-safe navigation → Module augmentation](../guide/type-safe-navigation#module-augmentation).
 

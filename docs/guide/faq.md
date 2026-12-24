@@ -82,9 +82,11 @@ a known link-click limitation are documented in [Browser support](./browser-supp
 
 ### Which route wins when several match?
 
-Most specific wins, regardless of declaration order: **index > static segment >
-`:param` > `*` splat**. Equal-specificity siblings fall back to declaration
-order (first wins). See [Routing & matching](./routing).
+The most specific one. An index route ranks first; other siblings rank by the sum
+of their segments' weights, where **static > `:param` > `*` splat**. Equal scores
+fall back to declaration order (first wins). A long param route can outrank a
+short static one that ends in a splat: see
+[Matching priority](./routing#matching-priority).
 
 ### Is matching case-sensitive?
 
