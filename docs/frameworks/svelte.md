@@ -121,17 +121,20 @@ snippets:
 <Router {router}>
   {#snippet loading()}<Spinner />{/snippet}
   {#snippet notFound()}<NotFound />{/snippet}
+  {#snippet blocked()}<NoAccess />{/snippet}
   {#snippet error(err)}<ErrorPage error={err} />{/snippet}
 </Router>
 ```
 
 - `notFound` — `router.current.status === "not-found"`.
+- `blocked` — `router.current.status === "blocked"`: a guard returned `false` on
+  the first load, so there was no page to go back to.
 - `error` — called with `router.current.error` when status is `"error"`.
 - `loading` — when there's no matched root component yet (e.g. before the first
-  commit) and neither `error` nor `notFound` applies.
+  commit) and none of the others applies.
 
-Priority when multiple conditions apply: `error` > `notFound` > matched
-component > `loading`. In particular, if you provide `loading` but not `error`,
+Priority when multiple conditions apply: `error` > `notFound` > `blocked` >
+matched component > `loading`. In particular, if you provide `loading` but not `error`,
 a thrown guard will show the loading snippet.
 
 Otherwise it renders the root matched component, `router.current.components[0]`.

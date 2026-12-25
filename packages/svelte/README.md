@@ -117,18 +117,22 @@ component type fixed to Svelte's `Component`. `<Router>` calls
 <Router {router}>
   {#snippet loading()}<Spinner />{/snippet}
   {#snippet notFound()}<NotFound />{/snippet}
+  {#snippet blocked()}<NoAccess />{/snippet}
   {#snippet error(err)}<ErrorPage error={err} />{/snippet}
 </Router>
 ```
 
 - `router` — a `SvelteRouter` instance from `createRouter`.
 - `notFound` — rendered when `router.current.status === "not-found"`.
+- `blocked` — rendered when `router.current.status === "blocked"`: a guard returned
+  `false` on the first load, so there was no page to go back to.
 - `error` — called with `router.current.error` when
   `router.current.status === "error"`.
 - `loading` — rendered whenever there's no matched root component yet (e.g.
-  before the first commit) and neither `error` nor `notFound` applies.
+  before the first commit) and none of the others applies.
 
-Snippet priority: `error` > `notFound` > matched component > `loading`.
+Snippet priority: `error` > `notFound` > `blocked` > matched component >
+`loading`.
 
 Otherwise renders the root matched component, `router.current.components[0]`.
 
