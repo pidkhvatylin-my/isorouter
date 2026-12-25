@@ -30,6 +30,9 @@
     <h1>404</h1>
     <p data-testid="page">not-found</p>
   {/snippet}
+  {#snippet blocked()}
+    <p data-testid="page">blocked</p>
+  {/snippet}
   {#snippet error(err)}
     <h1>Error</h1>
     <pre data-testid="page">{String(err)}</pre>
