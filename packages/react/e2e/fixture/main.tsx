@@ -135,7 +135,11 @@ function App() {
           Files
         </Link>
       </nav>
-      <Router router={router} notFound={<p data-testid="page">not-found</p>} />
+      <Router
+        router={router}
+        notFound={<p data-testid="page">not-found</p>}
+        blocked={<p data-testid="page">blocked</p>}
+      />
     </RouterContext.Provider>
   );
 }

@@ -69,6 +69,10 @@ const notFoundSnippet = createRawSnippet(() => ({
   render: () => `<p data-testid="page">missing</p>`,
 }));
 
+const blockedSnippet = createRawSnippet(() => ({
+  render: () => `<p data-testid="page">blocked</p>`,
+}));
+
 const loadingSnippet = createRawSnippet(() => ({
   render: () => `<p data-testid="page">loading</p>`,
 }));
@@ -139,6 +143,18 @@ describe("<Router>", () => {
     await flush();
 
     expect(screen.queryByTestId("page")).not.toBeInTheDocument();
+  });
+
+  it("renders the blocked snippet when the first load is blocked", async () => {
+    const router = createRouter([
+      { path: "/", component: Home, beforeLoad: () => false },
+    ]);
+    render(Router, {
+      props: { router, loading: loadingSnippet, blocked: blockedSnippet },
+    });
+    await flush();
+
+    expect(screen.getByTestId("page")).toHaveTextContent("blocked");
   });
 
   it("renders error(err) via the error snippet when the route status is 'error'", async () => {

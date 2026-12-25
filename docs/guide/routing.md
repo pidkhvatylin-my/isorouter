@@ -102,7 +102,7 @@ interface RouterSnapshot<C> {
   components: C[];
   params: Record<string, string>;
   url: URL;
-  status: "idle" | "navigating" | "not-found" | "error";
+  status: "idle" | "navigating" | "not-found" | "blocked" | "error";
   error: unknown;
   /** Shallow-merged metadata from the matched chain, root → leaf. */
   metadata: RouteMetadata;
@@ -111,7 +111,7 @@ interface RouterSnapshot<C> {
 
 - `components` is the matched chain, root → leaf — render `components[0]` and
   let each layout pull in the next with [`<Outlet>`](./nested-layouts).
-- `status` drives the loading / not-found / error UI in the adapters.
+- `status` drives the loading / not-found / blocked / error UI in the adapters.
 
 See the [core API reference](../api/core) for the full surface.
 

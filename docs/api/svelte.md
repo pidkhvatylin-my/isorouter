@@ -13,7 +13,7 @@ npm install @isorouter/svelte
 | ------------------ | --------- | --------------------------------------------------------------------- |
 | `createRouter`     | function  | `createCoreRouter` with the component type fixed to Svelte's `Component`; returns a `SvelteRouter`. |
 | `SvelteRouter`     | class     | The reactive wrapper around the core router.                          |
-| `Router`           | component | Root component — calls `start`/`stop`, renders matched component or `loading`/`notFound`/`error` snippets. |
+| `Router`           | component | Root component — calls `start`/`stop`, renders matched component or `loading`/`notFound`/`blocked`/`error` snippets. |
 | `Outlet`           | component | Renders the next component in the matched chain; nothing if no child. |
 | `Link`             | component | A plain `<a>` intercepted by the Navigation API.                      |
 | `getRouter`        | function  | Reads the `SvelteRouter` from context (within `<Router>`/`<Outlet>`). |
@@ -36,8 +36,9 @@ Augment `Register` to narrow `getRouter()` to the concrete router type — see
 
 | Snippet     | Shown when                                                              |
 | ----------- | --------------------------------------------------------------------- |
-| `loading`   | no matched root component yet, and neither `error` nor `notFound` applies. |
+| `loading`   | no matched root component yet, and none of the others applies. |
 | `notFound`  | `router.current.status === "not-found"`.                               |
+| `blocked`   | `router.current.status === "blocked"` (first load only).               |
 | `error(err)`| `router.current.status === "error"` — receives `router.current.error`. |
 
 ## `<Link>` props

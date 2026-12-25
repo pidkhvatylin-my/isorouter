@@ -95,7 +95,7 @@ interface RouterSnapshot<C> {
   components: C[];
   params: Record<string, string>;
   url: URL;
-  status: "idle" | "navigating" | "not-found" | "error";
+  status: "idle" | "navigating" | "not-found" | "blocked" | "error";
   error: unknown;
   /** Shallow-merged metadata from the matched chain, root → leaf. */
   metadata: RouteMetadata;
@@ -191,7 +191,9 @@ interface GuardContext {
 commits:
 
 - return nothing / `true` → allow
-- return `false` → block (the current URL is restored)
+- return `false` → block (the router returns to the previous history entry
+  without re-running its guards; on the first load there
+  is nothing to restore, so `status` becomes `"blocked"`)
 - return a `string` → redirect (`replace`) to that path
 
 ## Lazy loading

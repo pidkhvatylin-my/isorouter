@@ -166,6 +166,7 @@ const App = defineComponent({
             h("h1", "404"),
             h("p", { "data-testid": "page" }, "not-found"),
           ]),
+        blocked: () => h("p", { "data-testid": "page" }, "blocked"),
         error: ({ error }: { error: unknown }) =>
           h("div", [
             h("h1", "Error"),

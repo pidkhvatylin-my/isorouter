@@ -53,6 +53,9 @@ page load re-runs `router.start()`), but the transition isn't client-side.
 **Imperative navigation** — `router.navigate`, `back`, `forward`, guards,
 redirects, lazy loading — is unaffected and works identically to native.
 
+A second difference: after a guard blocks a **back** or **forward** traversal, the
+address bar can keep showing the blocked URL. The right page stays on screen.
+
 ## What happens with no Navigation API and no polyfill
 
 - `router.start()` is a **no-op**.

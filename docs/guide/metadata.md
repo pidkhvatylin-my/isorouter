@@ -126,7 +126,7 @@ router's job.
 
 A route with no `metadata` (and no matching ancestor) resolves to `{}` — the
 same empty object every time, so it never breaks referential-equality checks
-downstream. `not-found` and `error` snapshots also reset `metadata` to `{}`.
+downstream. `not-found`, `blocked` and `error` snapshots also reset `metadata` to `{}`.
 
 ## Applying metadata
 

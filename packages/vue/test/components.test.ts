@@ -86,6 +86,22 @@ describe("RouterView", () => {
     expect(wrapper.find('[data-testid="notfound"]').text()).toBe("404");
   });
 
+  it("renders the blocked slot when the first load is blocked", async () => {
+    const blockedRoutes = [
+      { path: "/", component: Home, beforeLoad: () => false },
+    ] as const satisfies readonly RouteConfig<VueComponentType>[];
+    const wrapper = mount(RouterView, {
+      props: { router: createTestRouter(blockedRoutes) },
+      slots: {
+        loading: () => h("p", { "data-testid": "page" }, "loading"),
+        blocked: () => h("p", { "data-testid": "page" }, "blocked"),
+      },
+    });
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="page"]').text()).toBe("blocked");
+  });
+
   it("renders the error slot with the thrown error", async () => {
     const boom = new Error("boom");
     const errorRoutes = [

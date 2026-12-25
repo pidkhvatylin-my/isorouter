@@ -9,7 +9,7 @@ the part of `window.navigation` that core's `Router` touches.
 
 1. A test stubs the global: `vi.stubGlobal("navigation", nav)`. Core, React and
    Svelte tests also stub `location`.
-2. `navigate`, `back` and `forward` dispatch a `FakeNavigateEvent`.
+2. `navigate`, `back`, `forward` and `traverseTo` dispatch a `FakeNavigateEvent`.
 3. If the router called `intercept()`, the fake updates its history. The handler
    runs in a microtask, and `finished` settles with it. `committed` resolves
    without waiting for the handler.
@@ -22,6 +22,11 @@ the part of `window.navigation` that core's `Router` touches.
 
 - `back` and `forward` at the end of the history reject both promises with
   `InvalidStateError`, and neither surfaces as an unhandled rejection.
+- Entries have a stable `key`. `replace` and `updateCurrentEntry` keep it, `push`
+  creates a new one.
+- `updateCurrentEntry` throws without a `state`, as browsers do.
+- A listener that calls `preventDefault` makes the navigation reject with
+  `AbortError` and leaves history alone.
 - `url` (current entry) and `intercepted` exist only on the fake. Product code
   must not use them.
 
@@ -35,12 +40,14 @@ Differences from the real API. Cover these with e2e tests:
 - `location` does not change after a navigation.
 - A navigation that is not intercepted leaves history alone and resolves. No
   document load happens.
-- `navigate` ignores `state` and `info`, and the `scroll` option of `intercept`
-  has no effect.
-- `dispatchNavigate` pushes an entry when intercepted, whatever its
-  `navigationType`.
-- `currentEntry`, `entries()`, `transition`, `reload`, `traverseTo` and the
-  success and error events do not exist.
+- Traversals commit synchronously. In a browser a newer navigation can overtake
+  them.
+- `finished` does not reject when a newer navigation takes over.
+- The `scroll` and `focusReset` options of `intercept` have no effect.
+- `dispatchNavigate` pushes an entry when intercepted or when it is a hash
+  change, whatever its `navigationType`.
+- `transition`, `reload` and the success and error events do not exist. Entries
+  have only `key`, `url` and `getState()`.
 - Promises resolve to `undefined` instead of a history entry.
 
 ## Tests

@@ -15,7 +15,8 @@ component chain. Routing logic stays in core.
 3. `useRouterState` (`src/composables.ts`) seeds a `shallowRef` with
    `getSnapshot()`, subscribes, and unsubscribes through `onScopeDispose`.
 4. `RouterView` picks what to render: the `error` slot on an error, then
-   `notFound` on not-found, then `components[0]`, then `loading`, then nothing.
+   `notFound` on not-found, then `blocked` on a blocked first load, then
+   `components[0]`, then `loading`, then nothing.
 5. `Outlet` injects its depth, renders `components[depth + 1]` and provides that
    depth to its subtree.
 
@@ -33,8 +34,8 @@ component chain. Routing logic stays in core.
 
 ## Edge cases
 
-- **Missing fallback slots.** On error and not-found, `components` is empty. If
-  the matching slot is absent, `loading` renders instead, or nothing.
+- **Missing fallback slots.** On error, not-found and blocked, `components` is empty.
+  If the matching slot is absent, `loading` renders instead, or nothing.
 - **`loading` between pages.** The previous components stay while navigating, so
   `loading` shows only when there is nothing to keep: before the first commit,
   or when leaving an error or not-found state.
@@ -56,6 +57,7 @@ component chain. Routing logic stays in core.
 - "starts the router on mount and stops + unsubscribes on unmount"
 - "renders the loading slot before the first commit settles"
 - "renders the notFound slot for an unmatched path"
+- "renders the blocked slot when the first load is blocked"
 - "renders the error slot with the thrown error"
 - "renders a nested child inside its parent's outlet"
 - "renders <a href>, applies activeClass + aria-current, respects exact, and updates after navigation"

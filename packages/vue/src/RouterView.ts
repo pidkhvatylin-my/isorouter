@@ -19,6 +19,7 @@ export const RouterView = defineComponent({
   },
   slots: Object as SlotsType<{
     notFound?: () => unknown;
+    blocked?: () => unknown;
     error?: (props: { error: unknown }) => unknown;
     loading?: () => unknown;
   }>,
@@ -45,6 +46,8 @@ export const RouterView = defineComponent({
         return slots.error({ error: s.error });
 
       if (s.status === "not-found" && slots.notFound) return slots.notFound();
+
+      if (s.status === "blocked" && slots.blocked) return slots.blocked();
 
       const Root = s.components[0];
 

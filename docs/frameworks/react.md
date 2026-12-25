@@ -63,14 +63,17 @@ on unmount.
   router={router}
   loading={<Spinner />}
   notFound={<NotFound />}
+  blocked={<NoAccess />}
   error={(err) => <ErrorPage error={err} />}
 />
 ```
 
 - `notFound` — rendered when `snapshot.status === "not-found"`.
+- `blocked` — rendered when `snapshot.status === "blocked"`: a guard returned
+  `false` on the first load, so there was no page to go back to.
 - `error` — called with `snapshot.error` when `snapshot.status === "error"`.
 - `loading` — when there's no matched root component yet (e.g. before the first
-  commit) and neither `error` nor `notFound` applies.
+  commit) and none of the others applies.
 
 Otherwise renders the root matched component, `snapshot.components[0]`.
 
