@@ -12,7 +12,7 @@ npm install @isorouter/vue
 | Export            | Kind        | Description                                                            |
 | ----------------- | ----------- | --------------------------------------------------------------------- |
 | `createRouter`    | function    | `createCoreRouter` with the component type fixed to Vue's `Component`. |
-| `RouterView`      | component   | Root component — calls `start`/`stop`, renders matched component or `loading`/`notFound`/`error` slots. |
+| `RouterView`      | component   | Root component — calls `start`/`stop`, renders matched component or `loading`/`notFound`/`blocked`/`error` slots. |
 | `Outlet`          | component   | Renders the next component in the matched chain; nothing if no child. |
 | `Link`            | component   | A plain `<a>` intercepted by the Navigation API.                      |
 | `useRouter`       | composable  | The `RegisteredRouter` instance.                                      |
@@ -35,8 +35,9 @@ router type — see [Type-safe navigation](../guide/type-safe-navigation#module-
 
 | Slot       | Shown when                                                              |
 | ---------- | --------------------------------------------------------------------- |
-| `loading`  | no matched root component yet; no `error`/`notFound` applies.          |
+| `loading`  | no matched root component yet; none of the others applies.          |
 | `notFound` | `snapshot.status === "not-found"`.                                     |
+| `blocked`  | `snapshot.status === "blocked"` (first load only).                     |
 | `error`    | `snapshot.status === "error"` — receives `{ error: snapshot.error }`.  |
 
 ## `<Link>` props

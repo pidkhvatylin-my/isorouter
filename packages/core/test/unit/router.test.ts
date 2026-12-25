@@ -288,6 +288,68 @@ describe("guards", () => {
     expect(snapshot.components).toEqual(["home"]);
   });
 
+  it("publishes status 'blocked' when the first load is blocked, running the guard once", async () => {
+    // Without a page to restore, blocking used to re-run the guard forever.
+    // Allow after a few runs so a regression fails instead of hanging.
+    const guard = vi.fn(() => guard.mock.calls.length > 5);
+    const onCommit = vi.fn();
+    const onError = vi.fn();
+    const routes = [
+      { path: "/", component: "home", beforeLoad: guard },
+      { path: "about", component: "about" },
+    ] as const satisfies readonly RouteConfig<string>[];
+    const router = new Router(routes, { onCommit, onError });
+
+    router.start();
+    await flush();
+
+    expect(guard).toHaveBeenCalledTimes(1);
+    expect(router.getSnapshot()).toMatchObject({
+      components: [],
+      params: {},
+      status: "blocked",
+      error: null,
+    });
+    expect(router.getSnapshot().url.pathname).toBe("/");
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it("does not loop when a second navigation is blocked after a blocked first load", async () => {
+    const guard = vi.fn(() => guard.mock.calls.length > 5);
+    const routes = [
+      { path: "/", component: "home", beforeLoad: guard },
+      { path: "about", component: "about", beforeLoad: () => false },
+    ] as const satisfies readonly RouteConfig<string>[];
+    const router = new Router(routes);
+
+    router.start();
+    await flush();
+    router.navigate("/about");
+    await flush();
+
+    expect(guard).toHaveBeenCalledTimes(1);
+    expect(router.getSnapshot().status).toBe("blocked");
+    expect(router.getSnapshot().components).toEqual([]);
+  });
+
+  it("navigates normally after a blocked first load", async () => {
+    const guard = vi.fn(() => guard.mock.calls.length > 5);
+    const routes = [
+      { path: "/", component: "home", beforeLoad: guard },
+      { path: "about", component: "about" },
+    ] as const satisfies readonly RouteConfig<string>[];
+    const router = new Router(routes);
+
+    router.start();
+    await flush();
+    router.navigate("/about");
+    await flush();
+
+    expect(router.getSnapshot().status).toBe("idle");
+    expect(router.getSnapshot().components).toEqual(["about"]);
+  });
+
   it("redirects (replace) when beforeLoad returns a path", async () => {
     const routes = [
       { path: "/", component: "home" },

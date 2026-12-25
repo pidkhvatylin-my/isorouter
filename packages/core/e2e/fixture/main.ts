@@ -77,6 +77,8 @@ function render(snapshot: RouterSnapshot<PageComponent>): void {
   let html: string;
   if (snapshot.status === "not-found") {
     html = `<h1>404</h1><p data-testid="page">not-found</p>`;
+  } else if (snapshot.status === "blocked") {
+    html = `<h1>Blocked</h1><p data-testid="page">blocked</p>`;
   } else if (snapshot.status === "error") {
     html = `<h1>Error</h1><pre data-testid="page">${String(snapshot.error)}</pre>`;
   } else {

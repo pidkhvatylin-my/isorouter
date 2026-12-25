@@ -9,11 +9,13 @@
   let {
     router,
     notFound,
+    blocked,
     error,
     loading,
   }: {
     router: AnySvelteRouter;
     notFound?: Snippet;
+    blocked?: Snippet;
     error?: Snippet<[unknown]>;
     loading?: Snippet;
   } = $props();
@@ -33,6 +35,8 @@
   {@render error(router.current.error)}
 {:else if status === "not-found" && notFound}
   {@render notFound()}
+{:else if status === "blocked" && blocked}
+  {@render blocked()}
 {:else if Root}
   <Root />
 {:else if loading}
