@@ -19,7 +19,9 @@ re-renders stay correct and tear-free under React 18's concurrent renderer.
 npm install @isorouter/react
 ```
 
-`@isorouter/core` is a regular dependency and is installed automatically.
+`@isorouter/core` is a regular dependency and is installed automatically. With
+pnpm, also add it yourself if you declare a [route metadata](#route-metadata)
+schema: TypeScript must be able to find the module you augment.
 
 ### Requirements
 

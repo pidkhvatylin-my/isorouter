@@ -23,6 +23,10 @@ npm install @isorouter/vue
 
 :::
 
+With pnpm, or another package manager that hides indirect dependencies, also add
+`@isorouter/core` yourself if you use
+[typed route metadata](./metadata#declare-your-schema-first).
+
 ## Requirements
 
 ### Navigation API
