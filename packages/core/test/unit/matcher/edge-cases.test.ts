@@ -261,6 +261,71 @@ describe("ranking / specificity (most specific wins, regardless of order)", () =
     expect(chain(matchRoutes(routes, "/x/1/2"))).toEqual(["params"]);
   });
 
+  it("prefers a static layout's nested splat over a longer param route", () => {
+    const routes = r(
+      { path: ":org/:repo/:tab", component: "repo" },
+      {
+        path: "dashboard",
+        component: "layout",
+        children: [
+          { path: "settings", component: "settings" },
+          { path: "*", component: "nested404" },
+        ],
+      },
+    );
+    expect(chain(matchRoutes(routes, "/dashboard/web/issues"))).toEqual([
+      "layout",
+      "nested404",
+    ]);
+  });
+
+  // The migration advice in the 2.0 changelog relies on the next two tests.
+  it("lets a param route win, params included, over a static sibling in a '/' group", () => {
+    const routes = r(
+      { path: "/", children: [{ path: "a/:y/:z", component: "grouped" }] },
+      { path: ":x/b/c", component: "param-first" },
+    );
+    const match = matchRoutes(routes, "/a/b/c");
+    expect(chain(match)).toEqual(["param-first"]);
+    expect(match?.params).toEqual({ x: "a" });
+    expect(matchRoutes(routes, "/a/q/w")?.params).toEqual({ y: "q", z: "w" });
+  });
+
+  it("ranks a grouped static layout below every param sibling", () => {
+    const dashboard: RouteConfig<string> = {
+      path: "/",
+      children: [
+        {
+          path: "dashboard",
+          component: "layout",
+          children: [
+            { path: "settings", component: "settings" },
+            { path: "*", component: "nested404" },
+          ],
+        },
+      ],
+    };
+    const tab: RouteConfig<string> = {
+      path: ":org/:repo/:tab",
+      component: "tab",
+    };
+    const repo: RouteConfig<string> = { path: ":org/:repo", component: "repo" };
+
+    const match = matchRoutes(r(dashboard, tab), "/dashboard/web/issues");
+    expect(chain(match)).toEqual(["tab"]);
+    expect(match?.params).toEqual({
+      org: "dashboard",
+      repo: "web",
+      tab: "issues",
+    });
+    expect(
+      chain(matchRoutes(r(dashboard, tab), "/dashboard/settings")),
+    ).toEqual([undefined, "layout", "settings"]);
+    expect(
+      chain(matchRoutes(r(dashboard, tab, repo), "/dashboard/settings")),
+    ).toEqual(["repo"]);
+  });
+
   it("ranks a splat below '/' and pathless layouts, regardless of order", () => {
     const routes = r(
       { path: "*", component: "splat" },
