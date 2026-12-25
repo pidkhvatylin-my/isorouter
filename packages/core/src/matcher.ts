@@ -5,8 +5,9 @@
  * chain (root → leaf) together with the merged path params, or `null` when
  * nothing matches.
  *
- * Specificity order (high → low): index > static segment > `:param` > `*` splat.
- * Equal-specificity siblings fall back to declaration order (first wins).
+ * Index routes rank first; other siblings rank by the sum of their segment
+ * weights (static > `:param` > `*` splat). Equal scores fall back to declaration
+ * order (first wins).
  */
 
 import type { RouteConfig, RouteMatch } from "./types";
@@ -17,11 +18,11 @@ const PARAM_PREFIX = ":";
 const SPLAT = "*";
 
 /**
- * Per-segment specificity weights. Sibling routes are matched most-specific
- * first, so a static segment must outrank a param, which must outrank a splat,
- * regardless of declaration order. The exact magnitudes are arbitrary — only
- * their relative ordering matters — but the gaps are wide enough that no
- * realistic combination of lower-tier segments can overtake a higher tier.
+ * Per-segment specificity weights. A route's score is their sum, and siblings
+ * are tried highest score first, regardless of declaration order. Between
+ * splat-free patterns of equal length, more static segments always win. The
+ * magnitudes matter otherwise: three params (12) outrank one static segment
+ * plus a splat (10), so `:a/:b/:c` is tried before `files/*`.
  */
 const SEGMENT_SCORE = {
   static: 10,

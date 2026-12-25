@@ -39,6 +39,9 @@ jobs:
       - name: Check (types, lint, format, publint)
         run: npm run check
 
+      - name: Check AI docs (paths, names, scripts)
+        run: node scripts/check-ai-docs.mjs
+
       - name: Unit tests
         run: npm run test --workspaces --if-present
 

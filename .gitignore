@@ -31,3 +31,7 @@ npm-debug.log*
 .DS_Store
 .vscode/
 .idea/
+
+# Claude Code (personal, per machine)
+CLAUDE.local.md
+.claude/settings.local.json

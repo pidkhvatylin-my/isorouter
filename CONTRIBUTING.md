@@ -88,10 +88,30 @@ have no npm provenance, which is acceptable for alphas.
 Install an alpha explicitly with `npm i @isorouter/core@alpha`; a plain
 `npm i` still resolves stable 1.x from `latest`.
 
+## Architecture notes and Claude Code
+
+Each package has an `ARCHITECTURE.md` that explains how it works, its edge cases
+and its known issues. They are useful to people as well as to AI tools. If you
+change behaviour in `src/`, update the matching file in the same PR, then run:
+
+```sh
+node scripts/check-ai-docs.mjs   # paths, names, scripts and test names exist
+```
+
+It proves that the names exist, not that the text is right.
+
+The repo also ships a [Claude Code](https://code.claude.com/docs) setup:
+`CLAUDE.md` files, plus rules, skills and hooks in `.claude/`. The hooks run on
+your machine when you use Claude Code here. They format edited files inside
+`packages/`, block a few commands, such as pnpm and a bare `npm publish`, and
+remind about a missing changeset. They catch slips and are not a security
+boundary. Keep personal settings in
+`CLAUDE.local.md` or `.claude/settings.local.json`; both are gitignored.
+
 ## Pull requests
 
 - Keep PRs focused — one logical change per PR.
 - Add or update tests for any behavior change.
 - Update the relevant package `README.md` if you change its public API.
 - CI runs build, type/lint/format checks, unit tests and e2e tests on every
-  PR — make sure it's green before requesting review.
+  PR into `master` or `2.x` — make sure it's green before requesting review.

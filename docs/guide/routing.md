@@ -40,14 +40,24 @@ const router = createCoreRouter([
 
 ## Matching priority
 
-When multiple routes could match a segment, isorouter resolves the conflict
-deterministically, **regardless of declaration order**:
+When several sibling routes could match, isorouter tries the most specific one
+first. An index route always ranks first. Any other route is ranked by the
+**sum** of its segments' weights:
 
-1. **Static** segments win over
-2. **params**, which win over
-3. **splats**.
+- a **static** segment adds 10,
+- a **param** adds 4,
+- a **splat** adds 0.
 
-Ties within the same kind are broken by **source order**.
+The highest score wins **regardless of declaration order**, and equal scores are
+broken by **source order**. So `/users/new` beats `/users/:id`, which beats
+`/users/*`.
+
+Because weights add up, a long route made of params can outrank a shorter static
+one that ends in a splat: for `/files/1/2`, `/:a/:b/:c` (12) beats `/files/*`
+(10). If you need both, give the param route a static segment.
+
+A splat, `/` and a layout without a `path` all score 0, so their order matters:
+declare `/` first and a catch-all `*` last.
 
 ## Index routes
 
