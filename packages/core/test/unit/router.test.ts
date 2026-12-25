@@ -730,3 +730,359 @@ describe("back / forward", () => {
     expect(router.getSnapshot()).toBe(before);
   });
 });
+
+describe("history after a blocked navigation", () => {
+  /** Paths in the session history, with the current one in brackets. */
+  const history = () =>
+    nav
+      .entries()
+      .map((e) => {
+        const { pathname, hash } = new URL(e.url!);
+        const path = pathname + hash;
+        return e.key === nav.currentEntry.key ? `[${path}]` : path;
+      })
+      .join(" ");
+
+  /** A router whose routes block while their path is in `blocked`. */
+  async function setup() {
+    const blocked = new Set<string>();
+    // Give up after a while so an endless loop fails instead of hanging.
+    const guard = vi.fn(
+      (ctx: GuardContext) =>
+        guard.mock.calls.length > 20 || !blocked.has(ctx.pathname),
+    );
+    const route = (path: string) => ({
+      path,
+      component: path,
+      beforeLoad: guard,
+    });
+    const onCommit = vi.fn();
+    const router = createCoreRouter<RouteConfig<string>[], string>(
+      ["/", "a", "b", "c"].map(route),
+      { onCommit },
+    );
+    const go = async (
+      to: string,
+      opts?: { replace?: boolean; state?: unknown },
+    ) => {
+      router.navigate(to as never, opts);
+      await flush();
+    };
+
+    router.start();
+    await flush();
+    await go("/a", { replace: true, state: "state-a" });
+
+    return { router, blocked, guard, onCommit, go };
+  }
+
+  it("keeps every entry when going back is blocked", async () => {
+    const { router, blocked, go } = await setup();
+    await go("/b");
+    await go("/c");
+    blocked.add("/b");
+
+    router.back();
+    await flush();
+
+    expect(history()).toBe("/a /b [/c]");
+    expect(router.getSnapshot().status).toBe("idle");
+    expect(router.getSnapshot().components).toEqual(["c"]);
+  });
+
+  it("returns to the original entry when a push is blocked", async () => {
+    const { router, blocked, go } = await setup();
+    const { key } = nav.currentEntry;
+    blocked.add("/b");
+
+    await go("/b");
+
+    expect(history()).toBe("[/a] /b");
+    expect(nav.currentEntry.key).toBe(key);
+    expect(nav.currentEntry.getState()).toBe("state-a");
+    expect(router.getSnapshot().components).toEqual(["a"]);
+  });
+
+  it("puts the URL and state back when a replace is blocked", async () => {
+    const { router, blocked, go } = await setup();
+    blocked.add("/b");
+
+    await go("/b", { replace: true, state: "state-b" });
+
+    expect(history()).toBe("[/a]");
+    expect(nav.currentEntry.getState()).toBe("state-a");
+    expect(router.getSnapshot().status).toBe("idle");
+  });
+
+  it("restores the state current at the time, not the one from the commit", async () => {
+    const { blocked, go } = await setup();
+    nav.updateCurrentEntry({ state: "updated" });
+    blocked.add("/b");
+
+    await go("/b", { replace: true });
+
+    expect(nav.currentEntry.getState()).toBe("updated");
+  });
+
+  it("returns to an entry created by a hash navigation", async () => {
+    const { blocked, go } = await setup();
+    nav.dispatchNavigate({
+      destinationUrl: "http://localhost/a#x",
+      hashChange: true,
+    });
+    blocked.add("/b");
+
+    await go("/b");
+
+    expect(history()).toBe("/a [/a#x] /b");
+  });
+
+  it("does not re-run guards or onCommit for the restored page", async () => {
+    const { blocked, guard, onCommit, go } = await setup();
+    blocked.add("/b");
+    guard.mockClear();
+    onCommit.mockClear();
+
+    await go("/b");
+
+    expect(guard.mock.calls.map(([ctx]) => ctx.pathname)).toEqual(["/b"]);
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it("does not loop when the current page would now be blocked too", async () => {
+    const { router, blocked, guard, go } = await setup();
+    blocked.add("/a").add("/b");
+    guard.mockClear();
+
+    await go("/b");
+    expect(history()).toBe("[/a] /b");
+
+    await go("/a", { replace: true, state: "new" }); // same URL, same entry
+    expect(guard).toHaveBeenCalledTimes(2);
+    expect(nav.currentEntry.getState()).toBe("state-a");
+    expect(router.getSnapshot().status).toBe("idle");
+    expect(router.getSnapshot().components).toEqual(["a"]);
+  });
+
+  it("restores a not-found page as not-found", async () => {
+    const { router, blocked, go } = await setup();
+    await go("/missing");
+    blocked.add("/b");
+
+    await go("/b");
+
+    expect(history()).toBe("/a [/missing] /b");
+    expect(router.getSnapshot().status).toBe("not-found");
+  });
+
+  it("falls back to a replace when the original entry is gone", async () => {
+    const { router, blocked, guard, go } = await setup();
+    await go("/b");
+    await go("/c", { state: "state-c" });
+    // Going back to /b hangs in its guard; pushing from there drops /c.
+    guard.mockImplementationOnce(
+      () => new Promise<boolean>(() => undefined) as unknown as boolean,
+    );
+    router.back();
+    await flush();
+    blocked.add("/a");
+
+    await go("/a");
+
+    expect(history()).toBe("/a /b [/c]");
+    expect(nav.currentEntry.getState()).toBe("state-c");
+    expect(router.getSnapshot().components).toEqual(["c"]);
+  });
+
+  it("stays on the page when a same-URL navigation without state is blocked", async () => {
+    const { router, blocked, go } = await setup();
+    await go("/b");
+    blocked.add("/b");
+
+    await go("/b", { replace: true });
+
+    expect(history()).toBe("/a [/b]");
+    expect(router.getSnapshot().status).toBe("idle");
+    expect(router.getSnapshot().components).toEqual(["b"]);
+  });
+
+  it("clears a state that the blocked replace added", async () => {
+    const { router, blocked, go } = await setup();
+    await go("/b");
+    blocked.add("/b");
+
+    await go("/b", { replace: true, state: "new" });
+
+    expect(nav.currentEntry.getState()).toBeUndefined();
+    expect(router.getSnapshot().status).toBe("idle");
+  });
+
+  it("returns to the first page when it was still loading", async () => {
+    const page = deferred<{ default: string }>();
+    const routes = [
+      { path: "/", component: lazy(() => page.promise) },
+      { path: "b", component: "b", beforeLoad: () => false },
+    ] as const satisfies readonly RouteConfig<string>[];
+    const router = createCoreRouter<typeof routes, string>(routes);
+    router.start();
+    await flush();
+
+    router.navigate("/b");
+    await flush();
+    page.resolve({ default: "home" });
+    await flush();
+
+    expect(history()).toBe("[/] /b");
+    expect(router.getSnapshot().status).toBe("idle");
+    expect(router.getSnapshot().components).toEqual(["home"]);
+  });
+
+  it("returns to the first page after a blocked replace, too", async () => {
+    const page = deferred<{ default: string }>();
+    const routes = [
+      { path: "/", component: lazy(() => page.promise) },
+      { path: "b", component: "b", beforeLoad: () => false },
+    ] as const satisfies readonly RouteConfig<string>[];
+    const router = createCoreRouter<typeof routes, string>(routes);
+    router.start();
+    await flush();
+
+    router.navigate("/b", { replace: true });
+    await flush();
+    page.resolve({ default: "home" });
+    await flush();
+
+    expect(history()).toBe("[/]");
+    expect(router.getSnapshot().status).toBe("idle");
+    expect(router.getSnapshot().components).toEqual(["home"]);
+  });
+
+  it("restores the URL when an unfinished replace had changed the entry", async () => {
+    const { router, blocked, guard, go } = await setup();
+    blocked.add("/b");
+    guard.mockImplementationOnce(
+      () => new Promise<boolean>(() => undefined) as unknown as boolean,
+    );
+    await go("/c", { replace: true, state: "state-c" });
+
+    await go("/b");
+
+    expect(history()).toBe("[/a] /b");
+    expect(nav.currentEntry.getState()).toBe("state-a");
+    expect(router.getSnapshot().url.pathname).toBe("/a");
+    expect(router.getSnapshot().status).toBe("idle");
+  });
+
+  it("blocks the first load after a restart instead of keeping the old page", async () => {
+    const { router, blocked } = await setup();
+    router.stop();
+    blocked.add("/a");
+    vi.stubGlobal("location", new URL("http://localhost/a"));
+
+    router.start();
+    await flush();
+
+    expect(history()).toBe("[/a]");
+    expect(router.getSnapshot().status).toBe("blocked");
+    expect(router.getSnapshot().components).toEqual([]);
+  });
+
+  it.each([true, false])(
+    "settles the status when the app cancels the restore (replace: %s)",
+    async (replace) => {
+      const { router, blocked, go } = await setup();
+      blocked.add("/b");
+      nav.addEventListener("navigate", (e) => {
+        if (nav.url.endsWith("/b")) e.preventDefault();
+      });
+
+      await go("/b", { replace });
+
+      expect(router.getSnapshot().status).toBe("idle");
+      expect(router.getSnapshot().components).toEqual(["a"]);
+    },
+  );
+
+  it("reports blocked when the first load redirects to a blocked page", async () => {
+    const login = vi.fn(() => login.mock.calls.length > 5);
+    const router = createCoreRouter<RouteConfig<string>[], string>([
+      { path: "/", beforeLoad: () => "/login" },
+      { path: "login", component: "login", beforeLoad: login },
+    ]);
+
+    router.start();
+    await flush();
+
+    expect(login).toHaveBeenCalledTimes(1);
+    expect(router.getSnapshot().status).toBe("blocked");
+    expect(router.getSnapshot().url.pathname).toBe("/login");
+  });
+
+  describe("when a newer navigation overtakes the restore", () => {
+    /** Chromium can deliver the restoring traversal after a newer navigation. */
+    function delayTraversal(): () => void {
+      const traverseTo = nav.traverseTo.bind(nav);
+      let deliver!: () => void;
+      vi.spyOn(nav, "traverseTo").mockImplementationOnce((...args) => {
+        deliver = () => void traverseTo(...args);
+        const pending = Promise.resolve(nav.currentEntry);
+        return { committed: pending, finished: pending };
+      });
+      return () => deliver();
+    }
+
+    it("ends on the newer page when it has already loaded", async () => {
+      const { router, blocked, onCommit, go } = await setup();
+      blocked.add("/b");
+      const deliver = delayTraversal();
+
+      await go("/b");
+      await go("/c");
+      onCommit.mockClear();
+      deliver();
+      await flush();
+
+      expect(history()).toBe("/a /b [/c]");
+      expect(router.getSnapshot().components).toEqual(["c"]);
+      expect(router.getSnapshot().status).toBe("idle");
+      expect(onCommit).not.toHaveBeenCalled();
+    });
+
+    it("returns to the newer page when a third navigation is blocked on the way", async () => {
+      const { router, blocked, go } = await setup();
+      blocked.add("/b");
+      const deliverFirst = delayTraversal();
+      await go("/b");
+      await go("/c");
+      delayTraversal(); // the correction towards /c never lands in time
+      deliverFirst();
+      await flush();
+
+      await go("/b");
+
+      expect(new URL(nav.url).pathname).toBe("/c");
+      expect(router.getSnapshot().url.pathname).toBe("/c");
+      expect(router.getSnapshot().components).toEqual(["c"]);
+      expect(router.getSnapshot().status).toBe("idle");
+    });
+
+    it("ends on the newer page when it is still loading", async () => {
+      const { router, blocked, guard, go } = await setup();
+      blocked.add("/b");
+      const deliver = delayTraversal();
+      const slow = deferred<boolean>();
+
+      await go("/b");
+      guard.mockImplementationOnce(() => slow.promise as unknown as boolean);
+      await go("/c");
+      deliver();
+      await flush();
+      slow.resolve(true);
+      await flush();
+
+      expect(history()).toBe("/a /b [/c]");
+      expect(router.getSnapshot().components).toEqual(["c"]);
+      expect(router.getSnapshot().status).toBe("idle");
+    });
+  });
+});

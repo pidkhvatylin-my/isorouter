@@ -6,10 +6,13 @@ import type { PageComponent } from "./types";
 declare global {
   interface Window {
     __slowLog: string[];
+    /** Ids for which the `/gate/:id` guard blocks. */
+    __closedGates: Set<string>;
   }
 }
 
 window.__slowLog = [];
+window.__closedGates = new Set();
 
 const Home: PageComponent = () => `<h1>Home</h1><p data-testid="page">home</p>`;
 
@@ -35,6 +38,9 @@ const RedirectTarget: PageComponent = () =>
 const Slow: PageComponent = ({ params }) =>
   `<p data-testid="page">slow:${params.id}</p>`;
 
+const Gate: PageComponent = ({ params }) =>
+  `<p data-testid="page">gate:${params.id}</p>`;
+
 const routes = [
   { path: "/", component: Home, title: "Home" },
   { path: "about", component: About, title: "About" },
@@ -57,6 +63,12 @@ const routes = [
   { path: "redirect-from", beforeLoad: () => "/redirect-to" },
   { path: "redirect-to", component: RedirectTarget },
   { path: "blocked", beforeLoad: () => false, component: Home },
+  {
+    path: "gate/:id",
+    component: Gate,
+    beforeLoad: (ctx: GuardContext) =>
+      !window.__closedGates.has(ctx.params.id!),
+  },
   {
     path: "slow/:id",
     component: Slow,

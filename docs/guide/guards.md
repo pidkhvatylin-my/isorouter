@@ -55,6 +55,21 @@ the router throws instead of navigating and the snapshot moves to
 are unaffected.
 :::
 
+## What blocking does to the history
+
+By the time a guard returns `false`, the browser has already moved to the new
+URL, so the router moves back to the entry the visitor came from:
+
+- No entry is lost or duplicated, and the entry keeps its state.
+- The page that was on screen stays there. Its guards and `onCommit` do not run
+  again.
+- `router.navigate(...).finished` rejects with an `AbortError`.
+- If another navigation starts in the instant before the router is back, that
+  newer one wins. The browser interrupts it on the way, so its guards can run
+  twice and its `finished` promise can reject even though the page opens.
+- After a blocked link click, the blocked URL remains as the **forward** entry.
+  Going forward runs its guard again.
+
 ## Blocking the first load
 
 When the very first URL is blocked, there is no earlier page to go back to. The

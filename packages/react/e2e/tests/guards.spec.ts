@@ -20,6 +20,22 @@ test("beforeLoad returning false blocks navigation and restores the current URL"
   await expect(page.getByTestId("page")).toHaveText("home");
 });
 
+test("a blocked navigation returns to the original history entry", async ({
+  page,
+}) => {
+  await page.goto("/about");
+  await expect(page.getByTestId("page")).toHaveText("about");
+  const key = await page.evaluate(() => navigation.currentEntry!.key);
+
+  await page.evaluate(() => window.__router.navigate("/blocked"));
+
+  await expect(page).toHaveURL("/about");
+  await expect(page.getByTestId("page")).toHaveText("about");
+  await expect
+    .poll(() => page.evaluate(() => navigation.currentEntry!.key))
+    .toBe(key);
+});
+
 test("a guard that blocks the first load runs once and shows the blocked state", async ({
   page,
 }) => {

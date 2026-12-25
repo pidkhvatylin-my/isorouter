@@ -154,7 +154,8 @@ interface GuardContext {
 commits:
 
 - return nothing / `true` → allow
-- return `false` → block (the current URL is restored; on the first load there
+- return `false` → block (the router returns to the previous history entry
+  without re-running its guards; on the first load there
   is nothing to restore, so `status` becomes `"blocked"`)
 - return a `string` → redirect (`replace`) to that path
 
