@@ -46,12 +46,15 @@ metadata?: RouteMetadata | ((ctx: MetadataContext) => RouteMetadata);
 - The core **no longer touches `document` at all**. Applying metadata — to
   `document.title`, to a head library, to anything — is now the app's job.
   New adapter accessors read the same `snapshot.metadata`: React
-  `useMetadata()`, Vue `useMetadata(): ComputedRef<RouteMetadata>`, Svelte
-  `router.metadata` (a getter on `SvelteRouter`).
+  `useMetadata()`, Vue `useMetadata(): ComputedRef<Partial<RouteMetadata>>`,
+  Svelte `router.metadata` (a getter on `SvelteRouter`).
+- `snapshot.metadata` is a `Partial<RouteMetadata>`: a field you declare as
+  required can still be missing, for example on a `not-found` page.
 
 ## Migrating from `title`
 
-Move `title:` to `metadata: { title: ... }` in your route configs, declare
+A leftover `title:` in a route config is now a type error. Move it to
+`metadata: { title: ... }`, declare
 the `RouteMetadata` schema once, and apply it yourself — the `onCommit`
 option is the most direct replacement for the old built-in behaviour:
 

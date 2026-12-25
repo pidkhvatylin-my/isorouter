@@ -192,7 +192,7 @@ interface RouterSnapshot<C> {
   status: "idle" | "navigating" | "not-found" | "blocked" | "error";
   error: unknown;
   /** Shallow-merged metadata from the matched chain, root → leaf. */
-  metadata: RouteMetadata;
+  metadata: Partial<RouteMetadata>;
 }
 ```
 
@@ -261,7 +261,7 @@ interface RouterSnapshot<C> {
   url: URL;
   status: "idle" | "navigating" | "not-found" | "blocked" | "error";
   error: unknown;
-  metadata: RouteMetadata;
+  metadata: Partial<RouteMetadata>;
 }
 // ---cut---
 interface RouterOptions {

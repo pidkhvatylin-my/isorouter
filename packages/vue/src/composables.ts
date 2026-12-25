@@ -35,7 +35,7 @@ export function useLocation(): ComputedRef<URL> {
   return computed(() => state.value.url);
 }
 
-export function useMetadata(): ComputedRef<RouteMetadata> {
+export function useMetadata(): ComputedRef<Partial<RouteMetadata>> {
   const state = useRouterState();
 
   return computed(() => state.value.metadata);

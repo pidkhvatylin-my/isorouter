@@ -36,6 +36,11 @@ export interface RouteConfig<C = unknown> {
   beforeLoad?: BeforeLoad;
   /** Static or computed metadata; shallow-merged root → leaf (child wins). */
   metadata?: RouteMetadataInput;
+  /**
+   * Removed in 2.0: the router no longer sets `document.title`.
+   * @deprecated Use `metadata: { title }` and apply it in `onCommit`.
+   */
+  title?: never;
   children?: readonly RouteConfig<C>[];
 }
 
@@ -89,7 +94,8 @@ export interface RouterSnapshot<C> {
   url: URL;
   status: RouterStatus;
   error: unknown;
-  metadata: RouteMetadata;
+  /** Partial, because a page may have no metadata, for example on `not-found`. */
+  metadata: Partial<RouteMetadata>;
 }
 
 export interface RouteMatch<C = unknown> {

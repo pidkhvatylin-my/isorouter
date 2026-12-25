@@ -12,6 +12,8 @@ then read the feature file you need in `architecture/`.
 - `src/lazy.ts`: `lazy` and `isLazy`.
 - `src/types.ts`: the public contract and the compile-time path types.
 - `test/unit/`: `router.test.ts`, `lazy.test.ts` and `matcher/`.
+- `test/types/`: type tests with their own `tsconfig.json`, because they augment
+  `RouteMetadata`. `check` compiles them.
 - `e2e/`: fixture app and Playwright specs, on port 5273.
 
 ## Commands
@@ -26,7 +28,7 @@ npm run test:e2e:polyfill -w @isorouter/core
 
 ## Pitfalls
 
-- Core has no type tests. Check type changes with the adapters'
+- The path types have no tests in core. Check changes to them with the adapters'
   `test/types/register.test-d.ts` and a temporary probe.
 - Several known defects are documented under "Known issues" in `architecture/`.
   Read them before you explain or rely on edge-case behaviour.
