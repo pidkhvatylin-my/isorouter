@@ -15,22 +15,23 @@ Decide which navigations the router owns, run them, and publish the result.
 2. Otherwise it calls `intercept`, with `#commit` as the handler and the
    `scroll` option, which defaults to `"after-transition"`.
 3. `#commit` aborts the previous commit and emits `status: "navigating"`.
-4. It matches the URL. No match emits `not-found` and stops.
+4. It matches the URL. No match finishes with `not-found`.
 5. It runs guards, loads components and builds metadata, checking for abort after
    each await.
-6. It emits `idle` with the new state, then calls `onCommit`.
+6. It finishes with `idle` and the new state. `#finish` publishes a result, then
+   calls `onCommit` once.
 
 ## Outcomes
 
 - **Success**: status `idle`, `onCommit` called.
 - **Not found**: status `not-found` with the new URL; components, params and
-  metadata are empty. No guards run and `onCommit` is not called.
+  metadata are empty. No guards run. `onCommit` is called.
 - **Error**: status `error` with the destination URL; components, params and
-  metadata are empty. `onError` is called once, `onCommit` is not.
+  metadata are empty. `onCommit` is called, then `onError`.
 - **Blocked**: the router returns to the entry of the page on screen and restores
   its status. Nothing is committed again and no callback runs. On the first load
   the status is `blocked` with the blocked URL; components, params and metadata
-  are empty.
+  are empty, and `onCommit` is called.
 - **Redirected**: no result is published for the original target. The redirecting
   navigation is a full commit of its own, with guards and `onCommit`.
 - **Aborted**: no result is published and no callback runs.
@@ -49,8 +50,10 @@ Decide which navigations the router owns, run them, and publish the result.
   Calling `start()` again commits the current URL again, guards included, and
   treats it as a first load: a block then gives `blocked`.
 - **Hash changes** are not intercepted, so `snapshot.url.hash` can be stale.
-- **`onCommit` that throws** turns a finished commit into `error` and calls
-  `onError`. A subscriber that throws on the final emit does the same.
+- **`onCommit` that throws** turns the result into `error` and calls `onError`.
+  `onCommit` is not called again for that error. If the result already was an
+  error, the original one stays in the snapshot.
+- **A subscriber that throws** on the final emit also gives `error`.
 - **`isActive(href)`** compares pathnames only: origin, query and hash are
   ignored. It matches by prefix on segment boundaries, except `/`, which is
   always exact. `{ exact: true }` turns prefix matching off.
@@ -75,8 +78,11 @@ Decide which navigations the router owns, run them, and publish the result.
 - "ignores POST form submissions"
 - "ignores cross-origin destinations"
 - "a superseding navigation wins over a slower in-flight one"
-- "is called with the committed snapshot on success, but not for not-found"
+- "is called once for a redirect, with the target page"
+- "reports its own error and is not called again for it"
+- "keeps the original error on screen when it throws for an error page"
+- "can navigate away from a not-found page"
 - "treats '/' as exact-only"
 
-Untested: state kept while navigating, a throwing `onCommit` or subscriber,
+Untested: state kept while navigating, a throwing subscriber,
 abort through the event signal.

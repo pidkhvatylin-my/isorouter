@@ -164,7 +164,7 @@ metadata is your app's job, most simply via `onCommit`:
 ```ts
 const router = createCoreRouter(routes, {
   onCommit: (snapshot) => {
-    if (snapshot.metadata.title) document.title = snapshot.metadata.title;
+    document.title = snapshot.metadata.title ?? "My app";
   },
 });
 ```
@@ -261,7 +261,9 @@ interface RouterOptions {
 }
 ```
 
-`onCommit` is the primary place to apply `snapshot.metadata`, since the core
+`onCommit` runs once for every navigation that ends with a result: `idle`,
+`not-found`, `error`, or `blocked` on the first load. Check `snapshot.status` if
+you need only successful pages. It is the primary place to apply `snapshot.metadata`, since the core
 never touches `document` — see [Metadata](#metadata) above.
 
 ## License

@@ -311,7 +311,7 @@ describe("guards", () => {
       metadata: {},
     });
     expect(router.getSnapshot().url.pathname).toBe("/");
-    expect(onCommit).not.toHaveBeenCalled();
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith(router.getSnapshot());
     expect(onError).not.toHaveBeenCalled();
   });
 
@@ -538,20 +538,99 @@ describe("abort / race", () => {
 });
 
 describe("onCommit", () => {
-  it("is called with the committed snapshot on success, but not for not-found", async () => {
+  const routes = [
+    { path: "/", component: "home" },
+    { path: "blocked", component: "blocked", beforeLoad: () => false },
+    { path: "moved", component: "moved", beforeLoad: () => "/" },
+    {
+      path: "broken",
+      component: "broken",
+      beforeLoad: () => {
+        throw new Error("boom");
+      },
+    },
+  ] as const satisfies readonly RouteConfig<string>[];
+
+  it.each([
+    ["/", "idle"],
+    ["/does-not-exist", "not-found"],
+    ["/broken", "error"],
+    ["/blocked", "blocked"],
+  ])("is called once when loading %s ends as %s", async (path, status) => {
+    vi.stubGlobal("location", new URL(path, "http://localhost"));
     const onCommit = vi.fn();
-    const router = new Router(basicRoutes, { onCommit });
+    const router = new Router(routes, { onCommit });
 
     router.start();
     await flush();
-    expect(onCommit).toHaveBeenCalledTimes(1);
-    expect(onCommit).toHaveBeenLastCalledWith(router.getSnapshot());
 
-    router.navigate("/does-not-exist" as never);
+    expect(router.getSnapshot().status).toBe(status);
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith(router.getSnapshot());
+  });
+
+  it("is called once for a redirect, with the target page", async () => {
+    const onCommit = vi.fn();
+    const router = new Router(routes, { onCommit });
+    router.start();
+    await flush();
+    onCommit.mockClear();
+
+    router.navigate("/moved");
     await flush();
 
-    expect(onCommit).toHaveBeenCalledTimes(1); // not called again
-    expect(router.getSnapshot().status).toBe("not-found");
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith(router.getSnapshot());
+    expect(router.getSnapshot().url.pathname).toBe("/");
+  });
+
+  it("reports its own error and is not called again for it", async () => {
+    const bug = new Error("bug in onCommit");
+    const onError = vi.fn();
+    const onCommit = vi.fn(() => {
+      throw bug;
+    });
+    const router = new Router(routes, { onCommit, onError });
+
+    router.start();
+    await flush();
+
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledExactlyOnceWith(bug);
+    expect(router.getSnapshot()).toMatchObject({ status: "error", error: bug });
+  });
+
+  it("keeps the original error on screen when it throws for an error page", async () => {
+    vi.stubGlobal("location", new URL("http://localhost/broken"));
+    const onError = vi.fn();
+    const router = new Router(routes, {
+      onError,
+      onCommit: () => {
+        throw new Error("bug in onCommit");
+      },
+    });
+
+    router.start();
+    await flush();
+
+    expect(router.getSnapshot().error).toEqual(new Error("boom"));
+    expect(onError).toHaveBeenCalledTimes(2);
+  });
+
+  it("can navigate away from a not-found page", async () => {
+    const seen: string[] = [];
+    const router = new Router(routes, {
+      onCommit: ({ status }) => {
+        seen.push(status);
+        if (status === "not-found") router.navigate("/");
+      },
+    });
+    router.start();
+    await flush();
+    router.navigate("/does-not-exist" as never);
+    await flush();
+    await flush();
+
+    expect(seen).toEqual(["idle", "not-found", "idle"]);
+    expect(router.getSnapshot().components).toEqual(["home"]);
   });
 });
 

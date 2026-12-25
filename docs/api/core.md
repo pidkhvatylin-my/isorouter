@@ -274,7 +274,11 @@ interface RouterOptions {
 - **`scroll`** — `"after-transition"` (default) restores/resets scroll once the
   commit settles; `"manual"` leaves scroll to you.
 - **`onError`** — called with any error thrown during a guard or lazy import.
-- **`onCommit`** — called with each committed snapshot. Since the core never
+- **`onCommit`** — called once with the snapshot of every navigation that ends
+  with a result: `idle`, `not-found`, `error`, or `blocked` on the first load.
+  Check `snapshot.status` if you need only successful pages. It does not run for
+  aborted navigations, or when a blocked navigation returns to the open page. If
+  it throws, `status` becomes `error` and `onError` is called. Since the core never
   touches `document`, `onCommit` is also the primary place to apply
   `snapshot.metadata` — see [Metadata & SEO](../guide/metadata).
 

@@ -143,7 +143,9 @@ they all read from the same `snapshot.metadata` / `useMetadata()`.
 
 ### `onCommit` (framework-agnostic)
 
-The simplest option, and the direct migration path from 1.x's `title`:
+The simplest option, and the direct migration path from 1.x's `title`. It runs
+for every page the router shows, including `not-found`, `blocked` and `error`,
+where `metadata` is `{}`, so give the title a fallback:
 
 ```ts twoslash
 declare module "@isorouter/core" {
@@ -157,7 +159,7 @@ declare const Home: unknown;
 // ---cut---
 const router = createCoreRouter([{ path: "/", component: Home }] as const, {
   onCommit: (snapshot) => {
-    if (snapshot.metadata.title) document.title = snapshot.metadata.title;
+    document.title = snapshot.metadata.title ?? "My app";
   },
 });
 ```

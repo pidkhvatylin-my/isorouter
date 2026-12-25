@@ -67,7 +67,7 @@ declare module "@isorouter/core" {
 
 const router = createCoreRouter(routes, {
   onCommit: (snapshot) => {
-    if (snapshot.metadata.title) document.title = snapshot.metadata.title;
+    document.title = snapshot.metadata.title ?? "My app";
   },
 });
 ```

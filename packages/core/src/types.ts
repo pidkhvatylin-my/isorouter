@@ -76,6 +76,10 @@ export type ScrollMode = "after-transition" | "manual";
 export interface RouterOptions {
   scroll?: ScrollMode;
   onError?: (err: unknown) => void;
+  /**
+   * Called once for every navigation that ends with a result: `idle`,
+   * `not-found`, `error`, or `blocked` on the first load.
+   */
   onCommit?: (snapshot: RouterSnapshot<unknown>) => void;
 }
 
