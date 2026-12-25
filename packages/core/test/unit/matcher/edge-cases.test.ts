@@ -220,15 +220,77 @@ describe("ranking / specificity (most specific wins, regardless of order)", () =
     expect(chain(matchRoutes(routes, "/a/b"))).toEqual(["static"]);
   });
 
-  it("breaks an exact-score tie by source order", () => {
-    // ":id/b" and "a/:x" both score static+param for "/a/b"; first declared wins.
+  it("lets the leftmost differing segment decide", () => {
     const routes = r(
-      { path: ":id/b", component: "first" },
-      { path: "a/:x", component: "second" },
+      { path: ":id/b", component: "param-first" },
+      { path: "a/:x", component: "static-first" },
+    );
+    const match = matchRoutes(routes, "/a/b");
+    expect(chain(match)).toEqual(["static-first"]);
+    expect(match?.params).toEqual({ x: "b" });
+  });
+
+  it("prefers an earlier static segment over more static segments later", () => {
+    const routes = r(
+      { path: ":x/b/c", component: "later" },
+      { path: "a/:y/:z", component: "earlier" },
+    );
+    expect(chain(matchRoutes(routes, "/a/b/c"))).toEqual(["earlier"]);
+  });
+
+  it("prefers a static segment plus a splat over a longer param route", () => {
+    const routes = r(
+      { path: ":a/:b/:c", component: "params" },
+      { path: "files/*", component: "files" },
+    );
+    expect(chain(matchRoutes(routes, "/files/1/2"))).toEqual(["files"]);
+    expect(chain(matchRoutes(routes, "/other/1/2"))).toEqual(["params"]);
+  });
+
+  it("prefers a static layout over a longer param route", () => {
+    const routes = r(
+      { path: ":a/:b/:c", component: "params" },
+      {
+        path: "x",
+        component: "layout",
+        children: [{ path: "b/c", component: "child" }],
+      },
+    );
+    expect(chain(matchRoutes(routes, "/x/b/c"))).toEqual(["layout", "child"]);
+    // No child claims it, so the next sibling still gets its turn.
+    expect(chain(matchRoutes(routes, "/x/1/2"))).toEqual(["params"]);
+  });
+
+  it("ranks a splat below '/' and pathless layouts, regardless of order", () => {
+    const routes = r(
+      { path: "*", component: "splat" },
+      { path: "/", component: "home" },
+      {
+        component: "layout",
+        children: [{ path: "about", component: "about" }],
+      },
+    );
+    expect(chain(matchRoutes(routes, "/"))).toEqual(["home"]);
+    expect(chain(matchRoutes(routes, "/about"))).toEqual(["layout", "about"]);
+    expect(chain(matchRoutes(routes, "/nope"))).toEqual(["splat"]);
+  });
+
+  it("ranks a splat in the middle of a path below a param", () => {
+    const routes = r(
+      { path: "a/*/b", component: "splat" },
+      { path: "a/:x", component: "param" },
+    );
+    expect(chain(matchRoutes(routes, "/a/1"))).toEqual(["param"]);
+  });
+
+  it("breaks a full tie by source order", () => {
+    const routes = r(
+      { path: "a/:first", component: "first" },
+      { path: "a/:second", component: "second" },
     );
     const match = matchRoutes(routes, "/a/b");
     expect(chain(match)).toEqual(["first"]);
-    expect(match?.params).toEqual({ id: "a" });
+    expect(match?.params).toEqual({ first: "b" });
   });
 });
 

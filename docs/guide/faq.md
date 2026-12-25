@@ -82,11 +82,10 @@ a known link-click limitation are documented in [Browser support](./browser-supp
 
 ### Which route wins when several match?
 
-The most specific one. An index route ranks first; other siblings rank by the sum
-of their segments' weights, where **static > `:param` > `*` splat**. Equal scores
-fall back to declaration order (first wins). A long param route can outrank a
-short static one that ends in a splat: see
-[Matching priority](./routing#matching-priority).
+The most specific one. An index route ranks first; other siblings are compared
+segment by segment, left to right, where **static > `:param` > end of path > `*`
+splat**. The first difference decides, and ties fall back to declaration order
+(first wins). See [Matching priority](./routing#matching-priority).
 
 ### Is matching case-sensitive?
 
@@ -157,8 +156,8 @@ layout (status stays `"idle"`):
 ]
 ```
 
-A root-level `*` route works as a global catch-all too, if you prefer it — keep
-it last so your real routes still win. Use one or the other, not both: a root
+A root-level `*` route works as a global catch-all too, if you prefer it. It
+ranks last wherever you declare it. Use one or the other, not both: a root
 `*` matches every URL, so the `notFound` handler never fires.
 
 ### What happens to encoded slashes (`%2F`) in a param?

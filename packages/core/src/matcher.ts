@@ -5,9 +5,9 @@
  * chain (root → leaf) together with the merged path params, or `null` when
  * nothing matches.
  *
- * Index routes rank first; other siblings rank by the sum of their segment
- * weights (static > `:param` > `*` splat). Equal scores fall back to declaration
- * order (first wins).
+ * Index routes rank first; other siblings are compared segment by segment, left
+ * to right (static > `:param` > end of path > `*` splat). Ties fall back to
+ * declaration order (first wins).
  */
 
 import type { RouteConfig, RouteMatch } from "./types";
@@ -18,24 +18,16 @@ const PARAM_PREFIX = ":";
 const SPLAT = "*";
 
 /**
- * Per-segment specificity weights. A route's score is their sum, and siblings
- * are tried highest score first, regardless of declaration order. Between
- * splat-free patterns of equal length, more static segments always win. The
- * magnitudes matter otherwise: three params (12) outrank one static segment
- * plus a splat (10), so `:a/:b/:c` is tried before `files/*`.
+ * How specific one segment is. `end` stands for "this pattern has no segment
+ * here": a longer pattern beats its own prefix, but a `*` never shadows `/` or
+ * a pathless layout.
  */
-const SEGMENT_SCORE = {
-  static: 10,
-  param: 4,
+const SEGMENT_RANK = {
+  static: 3,
+  param: 2,
+  end: 1,
   splat: 0,
 } as const;
-
-/**
- * An index route is the most specific thing a level can offer (it matches the
- * parent's exact URL), so it always wins its level. A sentinel above any
- * achievable path score guarantees that without depending on segment counts.
- */
-const INDEX_SCORE = Number.MAX_SAFE_INTEGER;
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -62,19 +54,31 @@ function safeDecode(segment: string): string {
   }
 }
 
-/** Higher score = more specific. Equal scores are broken by declaration order (see `matchLevel`). */
-function specificity(route: RouteConfig): number {
-  if (route.index) return INDEX_SCORE;
+function segmentRank(segment: string | undefined): number {
+  if (segment === undefined) return SEGMENT_RANK.end;
+  if (segment === SPLAT) return SEGMENT_RANK.splat;
 
-  let score = 0;
+  return isParam(segment) ? SEGMENT_RANK.param : SEGMENT_RANK.static;
+}
 
-  for (const segment of segments(route.path ?? "")) {
-    if (segment === SPLAT) score += SEGMENT_SCORE.splat;
-    else if (isParam(segment)) score += SEGMENT_SCORE.param;
-    else score += SEGMENT_SCORE.static;
+/**
+ * Sort comparator, most specific first. An index route matches the parent's
+ * exact URL, so it always wins its level. Otherwise the leftmost segment that
+ * differs in kind decides. `0` keeps declaration order (the sort is stable).
+ */
+function compareSpecificity(a: RouteConfig, b: RouteConfig): number {
+  if (a.index || b.index) return Number(!!b.index) - Number(!!a.index);
+
+  const aSegs = segments(a.path ?? "");
+  const bSegs = segments(b.path ?? "");
+
+  for (let i = 0; i < Math.max(aSegs.length, bSegs.length); i++) {
+    const diff = segmentRank(bSegs[i]) - segmentRank(aSegs[i]);
+
+    if (diff !== 0) return diff;
   }
 
-  return score;
+  return 0;
 }
 
 // ─── Core Algorithm ───────────────────────────────────────────────────────────
@@ -127,7 +131,7 @@ function matchLevel<C>(
   pathSegs: string[],
   parentParams: Record<string, string>,
 ): RouteMatch<C> | null {
-  const ordered = [...routes].sort((a, b) => specificity(b) - specificity(a));
+  const ordered = [...routes].sort(compareSpecificity);
 
   for (const route of ordered) {
     if (route.index) {

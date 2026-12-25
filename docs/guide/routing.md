@@ -41,23 +41,27 @@ const router = createCoreRouter([
 ## Matching priority
 
 When several sibling routes could match, isorouter tries the most specific one
-first. An index route always ranks first. Any other route is ranked by the
-**sum** of its segments' weights:
+first. An index route always ranks first. Other routes are compared **segment by
+segment, left to right**, and the first difference decides:
 
-- a **static** segment adds 10,
-- a **param** adds 4,
-- a **splat** adds 0.
+1. a **static** segment (`users`),
+2. a **param** (`:id`),
+3. the **end of the path**, when one route is shorter than the other,
+4. a **splat** (`*`).
 
-The highest score wins **regardless of declaration order**, and equal scores are
-broken by **source order**. So `/users/new` beats `/users/:id`, which beats
-`/users/*`.
+This holds **regardless of declaration order**. Only routes that tie on every
+segment fall back to **source order**. So `/users/new` beats `/users/:id`, which
+beats `/users/*`.
 
-Because weights add up, a long route made of params can outrank a shorter static
-one that ends in a splat: for `/files/1/2`, `/:a/:b/:c` (12) beats `/files/*`
-(10). If you need both, give the param route a static segment.
+An earlier segment always outweighs the later ones: for `/files/1/2`, `/files/*`
+beats `/:a/:b/:c`, and for `/a/b/c`, `/a/:y/:z` beats `/:x/b/c`.
 
-A splat, `/` and a layout without a `path` all score 0, so their order matters:
-declare `/` first and a catch-all `*` last.
+A catch-all `*` ranks below everything else, including `/` and a layout without
+a `path`, so you can declare it anywhere. `/` and a layout without a `path` tie:
+if the layout has no index route, declare `/` before it.
+
+Ranking looks only at the routes of one level, not at their children. A sibling
+`:id` therefore beats a layout without a `path` that contains `about`.
 
 ## Index routes
 

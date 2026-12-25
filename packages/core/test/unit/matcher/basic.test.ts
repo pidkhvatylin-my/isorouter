@@ -56,10 +56,10 @@ describe("matchRoutes", () => {
     });
 
     it("breaks ties between equally-specific routes by source order", () => {
-      // "a/:id" and ":x/b" both score static+param for "/a/b" — first wins.
+      // Both are static then param, so nothing separates them — first wins.
       const routes: RouteConfig<string>[] = [
         { path: "a/:id", component: "first" },
-        { path: ":x/b", component: "second" },
+        { path: "a/:slug", component: "second" },
       ];
       const match = matchRoutes(routes, "/a/b");
       expect(match?.chain).toEqual([routes[0]]);
@@ -204,7 +204,7 @@ describe("matchRoutes", () => {
 
   describe("pathless routes", () => {
     it("treats a route with no path as a transparent layout, passing the full path to its children", () => {
-      // A sibling with a `path` is required so `specificity()` (which
+      // A sibling with a `path` is required so `compareSpecificity()` (which
       // computes `route.path ?? ""`) actually runs for the pathless route —
       // `Array.prototype.sort` skips the comparator for single-element arrays.
       const routes: RouteConfig<string>[] = [
