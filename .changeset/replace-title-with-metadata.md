@@ -77,6 +77,9 @@ parent and child both declare `metadata`, note that the child now merges over
 the parent instead of fully replacing it — set every key explicitly on the
 leaf route if you need the old behaviour for a given field.
 
+With pnpm, add `@isorouter/core` as a direct dependency, or TypeScript cannot
+find the module in `declare module "@isorouter/core"`.
+
 See the [Metadata & SEO guide](https://pidkhvatylin-my.github.io/isorouter/guide/metadata)
 for the full merge rule and more recipes (your framework's own head API,
 feeding a head library).

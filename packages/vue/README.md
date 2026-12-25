@@ -19,7 +19,9 @@ navigation updates stay correct and reactive.
 npm install @isorouter/vue
 ```
 
-`@isorouter/core` is a regular dependency and is installed automatically.
+`@isorouter/core` is a regular dependency and is installed automatically. With
+pnpm, also add it yourself if you declare a [route metadata](#route-metadata)
+schema: TypeScript must be able to find the module you augment.
 
 ### Requirements
 
