@@ -56,7 +56,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@isorouter/test-utils": "^1.0.0",
-    "@playwright/test": "^1.60.0",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^22.13.0",
     "@vitest/coverage-v8": "^4.1.0",
     "@vue/test-utils": "^2.4.11",
