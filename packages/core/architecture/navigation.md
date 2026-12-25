@@ -8,7 +8,8 @@ Decide which navigations the router owns, run them, and publish the result.
 
 ## Flow
 
-1. `#onNavigate` leaves a navigation to the browser if `shouldNotIntercept`
+1. `#onNavigate` hands the router's own restoring navigations to `#onRestore`: see
+   [guards](./guards.md). It leaves a navigation to the browser if `shouldNotIntercept`
    returns true (it cannot be intercepted, or is a hash change, download or POST
    form) or if the destination is cross-origin.
 2. Otherwise it calls `intercept`, with `#commit` as the handler and the
@@ -26,9 +27,12 @@ Decide which navigations the router owns, run them, and publish the result.
   metadata are empty. No guards run and `onCommit` is not called.
 - **Error**: status `error` with the destination URL; components, params and
   metadata are empty. `onError` is called once, `onCommit` is not.
-- **Blocked or redirected**: no result is published for the original target. The
-  restoring or redirecting navigation is a full commit of its own, with guards
-  and `onCommit`.
+- **Blocked**: the router returns to the entry of the page on screen and restores
+  its status. Nothing is committed again and no callback runs. On the first load
+  the status is `blocked` with the blocked URL; components, params and metadata
+  are empty.
+- **Redirected**: no result is published for the original target. The redirecting
+  navigation is a full commit of its own, with guards and `onCommit`.
 - **Aborted**: no result is published and no callback runs.
 
 ## Invariants
@@ -42,7 +46,8 @@ Decide which navigations the router owns, run them, and publish the result.
 ## Edge cases
 
 - **`stop()`** aborts the running commit and can leave `status` at `navigating`.
-  Calling `start()` again commits the current URL again, guards included.
+  Calling `start()` again commits the current URL again, guards included, and
+  treats it as a first load: a block then gives `blocked`.
 - **Hash changes** are not intercepted, so `snapshot.url.hash` can be stale.
 - **`onCommit` that throws** turns a finished commit into `error` and calls
   `onError`. A subscriber that throws on the final emit does the same.
@@ -73,6 +78,5 @@ Decide which navigations the router owns, run them, and publish the result.
 - "is called with the committed snapshot on success, but not for not-found"
 - "treats '/' as exact-only"
 
-Untested: a restart after `stop()`, state kept while navigating, a throwing
-`onCommit` or subscriber, `onCommit` after a block, abort through the event
-signal.
+Untested: state kept while navigating, a throwing `onCommit` or subscriber,
+abort through the event signal.

@@ -12,7 +12,7 @@ npm install @isorouter/react
 | Export            | Kind      | Description                                                            |
 | ----------------- | --------- | --------------------------------------------------------------------- |
 | `createRouter`    | function  | `createCoreRouter` with the component type fixed to a React `ComponentType`. |
-| `Router`          | component | Root component — calls `start`/`stop`, renders matched component or `loading`/`notFound`/`error`. |
+| `Router`          | component | Root component — calls `start`/`stop`, renders matched component or `loading`/`notFound`/`blocked`/`error`. |
 | `Outlet`          | component | Renders the next component in the matched chain; nothing if no child. |
 | `Link`            | component | A plain `<a>` intercepted by the Navigation API; forwards `ref`.      |
 | `useRouter`       | hook      | The `RegisteredRouter` instance.                                      |
@@ -38,8 +38,9 @@ router type — see [Type-safe navigation](../guide/type-safe-navigation#module-
 | Prop       | Type                          | Shown when                                            |
 | ---------- | ----------------------------- | ---------------------------------------------------- |
 | `router`   | `Router` instance             | —                                                    |
-| `loading`  | `ReactNode`                   | no matched root component yet; no `error`/`notFound` applies. |
+| `loading`  | `ReactNode`                   | no matched root component yet; none of the others applies. |
 | `notFound` | `ReactNode`                   | `snapshot.status === "not-found"`.                   |
+| `blocked`  | `ReactNode`                   | `snapshot.status === "blocked"` (first load only).   |
 | `error`    | `(err: unknown) => ReactNode` | `snapshot.status === "error"`.                       |
 
 ## `<Link>` props

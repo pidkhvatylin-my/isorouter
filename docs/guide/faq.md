@@ -195,7 +195,7 @@ rejected.
 ### How do I protect a route (auth guard)?
 
 Return from `beforeLoad`: nothing/`true` to allow, `false` to block (the
-previous URL is restored), or a path `string` to redirect. Guards run root →
+previous URL is restored, or `status` becomes `"blocked"` on the first load), or a path `string` to redirect. Guards run root →
 leaf and may be `async`. See [Navigation guards](./guards).
 
 ### How do I redirect safely?

@@ -19,6 +19,7 @@ import type {
   RouteMetadata,
   RouterOptions,
   RouterSnapshot,
+  RouterStatus,
 } from "./types";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -54,6 +55,14 @@ function shouldNotIntercept(e: NavigateEvent): boolean {
   );
 }
 
+/** The history entry a published page belongs to. */
+interface Origin {
+  key: string | undefined;
+  url: string;
+  state: unknown;
+  status: RouterStatus;
+}
+
 // ─── Public API ───────────────────────────────────────────────────────────────
 
 /**
@@ -68,6 +77,18 @@ export class Router<const T extends readonly RouteConfig<C>[], C = unknown> {
   #subs = new Set<(s: RouterSnapshot<C>) => void>();
   #commitAbort: AbortController | null = null;
   #started = false;
+  /** Where the published page lives in history; a blocked navigation returns here. */
+  #origin: Origin | null = null;
+  /** Where the first load started, for a block before anything was published. */
+  #firstLoad: { key: string | undefined; url: string | null; state: unknown } =
+    {
+      key: undefined,
+      url: null,
+      state: undefined,
+    };
+  /** `info` of every restoring navigation, and of the one still pending. */
+  #restores = new WeakSet<object>();
+  #pendingRestore: object | null = null;
   #listener = (e: NavigateEvent) => this.#onNavigate(e);
 
   constructor(routes: T, options: RouterOptions = {}) {
@@ -102,6 +123,27 @@ export class Router<const T extends readonly RouteConfig<C>[], C = unknown> {
     for (const fn of this.#subs) fn(this.#snapshot);
   }
 
+  /** Emit the final state of a navigation. */
+  #publish(
+    result: Omit<RouterSnapshot<C>, "error" | "metadata"> &
+      Partial<Pick<RouterSnapshot<C>, "error" | "metadata">>,
+  ): void {
+    this.#trackOrigin(result.status);
+    this.#emit({ error: null, metadata: EMPTY_METADATA, ...result });
+  }
+
+  /** Remember the current history entry as the home of the published page. */
+  #trackOrigin(status: RouterStatus): void {
+    const entry = globalThis.navigation?.currentEntry;
+
+    this.#origin = {
+      key: entry?.key,
+      url: entry?.url ?? location.href,
+      state: entry?.getState(),
+      status,
+    };
+  }
+
   // ─── Lifecycle ────────────────────────────────────────────────────────────
 
   start(): void {
@@ -109,6 +151,14 @@ export class Router<const T extends readonly RouteConfig<C>[], C = unknown> {
 
     this.#started = true;
 
+    // A page left over from an earlier run is not something to return to.
+    this.#origin = null;
+    this.#pendingRestore = null;
+    this.#firstLoad = {
+      key: navigation.currentEntry?.key,
+      url: location.href,
+      state: navigation.currentEntry?.getState(),
+    };
     navigation.addEventListener("navigate", this.#listener);
     void this.#commit(new URL(location.href), "reload");
   }
@@ -172,15 +222,134 @@ export class Router<const T extends readonly RouteConfig<C>[], C = unknown> {
   // ─── Interception ─────────────────────────────────────────────────────────
 
   #onNavigate(e: NavigateEvent): void {
+    // Checked first: a restore must be handled even if only the hash differs.
+    if (this.#restores.has(e.info as object)) {
+      this.#onRestore(e);
+      return;
+    }
+
     if (shouldNotIntercept(e)) return;
 
     const url = new URL(e.destination.url);
 
     if (url.origin !== location.origin) return;
 
+    // Hash changes and state updates bypass the router, so look again at where
+    // the page lives now, unless a navigation has already moved away from it.
+    const { status } = this.#snapshot;
+    if (this.#origin && !this.#pendingRestore && status !== "navigating")
+      this.#trackOrigin(status);
+
     e.intercept({
       scroll: this.#options.scroll ?? "after-transition",
       handler: () => this.#commit(url, e.navigationType, e.signal),
+    });
+  }
+
+  // ─── Blocked Navigations ──────────────────────────────────────────────────
+
+  /**
+   * Return to the entry the published page belongs to. By now the browser has
+   * committed the blocked URL, so this is a navigation of its own, recognised
+   * by its `info`.
+   */
+  async #restore(blockedUrl: URL): Promise<void> {
+    const { key, url, state } = this.#origin ?? this.#firstLoad;
+    const current = navigation.currentEntry?.key;
+
+    if (
+      key !== undefined &&
+      key !== current &&
+      navigation.entries().some((entry) => entry.key === key)
+    ) {
+      await this.#return((info) => navigation.traverseTo(key, { info }));
+      return;
+    }
+
+    // A replace or reload keeps the entry, and a later push can drop it. During
+    // the first load, go back only if another navigation replaced its URL.
+    const canReplace =
+      this.#origin !== null || (key === current && url !== blockedUrl.href);
+
+    if (url !== null && canReplace) {
+      await this.#return((info) => this.#navigateRaw(url, true, state, info));
+      return;
+    }
+
+    // The first load itself is blocked: there is nothing to return to.
+    this.#publish({
+      components: [],
+      params: {},
+      url: blockedUrl,
+      status: "blocked",
+    });
+  }
+
+  /**
+   * Run a restoring navigation. The blocked one must stay pending until it
+   * takes over, or the browser would report the blocked one as a success.
+   */
+  async #return(navigate: (info: object) => NavigationResult): Promise<void> {
+    const info = (this.#pendingRestore = {});
+    this.#restores.add(info);
+
+    try {
+      const result = navigate(info);
+      result.finished?.catch(NOOP);
+      await result.committed;
+    } catch {
+      // Cancelled by the app, unless a newer navigation has taken over.
+      if (this.#pendingRestore === info) this.#endRestore();
+    }
+  }
+
+  #endRestore(): void {
+    this.#pendingRestore = null;
+    this.#emit({ status: this.#origin?.status ?? "blocked" });
+  }
+
+  #onRestore(e: NavigateEvent): void {
+    const url = new URL(e.destination.url);
+
+    if (!e.canIntercept) return;
+
+    if (this.#pendingRestore && !this.#origin) {
+      // Back to a first page that never finished loading: load it now.
+      e.intercept({
+        scroll: this.#options.scroll ?? "after-transition",
+        handler: () => this.#commit(url, e.navigationType, e.signal),
+      });
+      return;
+    }
+
+    // A newer navigation can commit before the restoring traversal lands. The
+    // traversal cannot be cancelled reliably, so return to the newer entry.
+    const overtakenBy = this.#pendingRestore
+      ? undefined
+      : navigation.currentEntry?.key;
+    const wasLoading = this.#snapshot.status === "navigating";
+
+    e.intercept({
+      scroll: "manual",
+      focusReset: "manual",
+      handler: async () => {
+        const origin = this.#origin;
+
+        if (overtakenBy === undefined) {
+          // An unfinished replace may have changed the entry's URL meanwhile.
+          if (origin && url.href !== origin.url)
+            await this.#return((info) =>
+              this.#navigateRaw(origin.url, true, origin.state, info),
+            );
+          // The page never left the screen: only the status needs restoring.
+          else this.#endRestore();
+        } else if (!wasLoading) await this.#restore(url);
+        else {
+          // Landing here aborted the newer navigation; run it again.
+          this.#commitAbort?.abort();
+          navigation.traverseTo(overtakenBy).finished?.catch(NOOP);
+        }
+      },
     });
   }
 
@@ -192,6 +361,7 @@ export class Router<const T extends readonly RouteConfig<C>[], C = unknown> {
     external?: AbortSignal,
   ): Promise<void> {
     this.#commitAbort?.abort();
+    this.#pendingRestore = null;
 
     const abortController = new AbortController();
     this.#commitAbort = abortController;
@@ -205,13 +375,11 @@ export class Router<const T extends readonly RouteConfig<C>[], C = unknown> {
       const matched = matchRoutes(this.routes, url.pathname);
 
       if (!matched) {
-        this.#emit({
+        this.#publish({
           components: [],
           params: {},
           url,
           status: "not-found",
-          error: null,
-          metadata: EMPTY_METADATA,
         });
         return;
       }
@@ -232,7 +400,7 @@ export class Router<const T extends readonly RouteConfig<C>[], C = unknown> {
         if (abortController.signal.aborted) return;
 
         if (result === false) {
-          this.#navigateRaw(this.#snapshot.url.href, true); // restore
+          await this.#restore(url);
           return;
         }
 
@@ -249,6 +417,10 @@ export class Router<const T extends readonly RouteConfig<C>[], C = unknown> {
                 `("${result}"); only same-origin paths are allowed`,
             );
 
+          // The first load now continues at the target; going back to its old
+          // URL would only redirect again.
+          if (url.href === this.#firstLoad.url) this.#firstLoad.url = null;
+
           this.#navigateRaw(result, true); // redirect
           return;
         }
@@ -259,12 +431,11 @@ export class Router<const T extends readonly RouteConfig<C>[], C = unknown> {
 
       const metadata = this.#buildMetadata(matched.chain, ctx);
 
-      this.#emit({
+      this.#publish({
         components,
         params: matched.params,
         url,
         status: "idle",
-        error: null,
         metadata,
       });
 
@@ -272,13 +443,12 @@ export class Router<const T extends readonly RouteConfig<C>[], C = unknown> {
     } catch (err) {
       if (abortController.signal.aborted) return;
 
-      this.#emit({
+      this.#publish({
         components: [],
         params: {},
         url,
         status: "error",
         error: err,
-        metadata: EMPTY_METADATA,
       });
       this.#options.onError?.(err);
     }

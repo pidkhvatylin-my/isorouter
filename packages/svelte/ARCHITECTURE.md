@@ -15,7 +15,8 @@ matched component chain. Routing logic stays in core.
 3. `Router.svelte` sets the context to depth 0 and the router, then starts in
    `onMount` and stops in its cleanup.
 4. It picks what to render: the `error` snippet on an error, then `notFound` on
-   not-found, then `components[0]`, then `loading`, then nothing.
+   not-found, then `blocked` on a blocked first load, then `components[0]`, then
+   `loading`, then nothing.
 5. `Outlet.svelte` renders `components[depth]` for its own depth, which is the
    context depth plus one, and provides that depth to its subtree.
 
@@ -31,7 +32,8 @@ matched component chain. Routing logic stays in core.
 
 ## Edge cases
 
-- **Missing fallback snippets.** On error and not-found, `components` is empty.
+- **Missing fallback snippets.** On error, not-found and blocked, `components` is
+  empty.
   If the matching snippet is absent, `loading` renders instead, or nothing.
 - **`loading` between pages.** The previous components stay while navigating, so
   `loading` shows only when there is nothing to keep: before the first commit,
@@ -65,6 +67,7 @@ matched component chain. Routing logic stays in core.
 - "starts the router on mount and stops it on unmount"
 - "renders the loading snippet before the first commit"
 - "renders nothing for a not-found status when no notFound snippet is given"
+- "renders the blocked snippet when the first load is blocked"
 - "renders error(err) via the error snippet when the route status is 'error'"
 - "renders a 2-level nested route parent -> child"
 - "uses a custom activeClass and respects exact"

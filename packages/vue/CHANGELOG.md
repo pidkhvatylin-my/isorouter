@@ -1,5 +1,41 @@
 # @isorouter/vue
 
+## 1.3.0
+
+### Minor Changes
+
+- [#55](https://github.com/pidkhvatylin-my/isorouter/pull/55) [`4a60589`](https://github.com/pidkhvatylin-my/isorouter/commit/4a6058965b713a4513fe5226200ee029ad203ae2) Thanks [@pidkhvatylin-my](https://github.com/pidkhvatylin-my)! - Fix an endless loop when a `beforeLoad` guard returns `false` on the first load.
+
+  There is no earlier page to go back to in that case, so the router kept
+  restoring the blocked URL and running the guard again. It now runs the guard
+  once, keeps the URL and reports the new `status: "blocked"` with no components.
+
+  The adapters can render that state, next to `notFound`: a `blocked` prop on
+  React's `<Router>`, a `blocked` slot on Vue's `<RouterView>` and a `blocked`
+  snippet on Svelte's `<Router>`. Without it, `loading` is shown.
+
+  If you switch over every `RouterStatus` value in TypeScript, add a case for
+  `"blocked"`.
+
+### Patch Changes
+
+- [#55](https://github.com/pidkhvatylin-my/isorouter/pull/55) [`4a60589`](https://github.com/pidkhvatylin-my/isorouter/commit/4a6058965b713a4513fe5226200ee029ad203ae2) Thanks [@pidkhvatylin-my](https://github.com/pidkhvatylin-my)! - Keep the session history intact when a `beforeLoad` guard returns `false`.
+
+  Blocking used to overwrite the entry the browser had just moved to. Going back
+  from `/c` to a blocked `/b` turned `/a, /b, /c` into `/a, /c, /c`, and a blocked
+  link click left a duplicate of the current page. The router now returns to the
+  original entry, and restores the URL and state after a blocked `replace`.
+
+  - The page that stays on screen is not committed again, so its guards and
+    `onCommit` no longer run after a block. This also fixes an endless loop when
+    that page's own guard had started to return `false`.
+  - After a blocked link click, the blocked URL remains as the forward entry.
+  - If the first page was still loading when the other navigation was blocked, the
+    router returns to it and loads it.
+
+- Updated dependencies [[`4a60589`](https://github.com/pidkhvatylin-my/isorouter/commit/4a6058965b713a4513fe5226200ee029ad203ae2), [`4a60589`](https://github.com/pidkhvatylin-my/isorouter/commit/4a6058965b713a4513fe5226200ee029ad203ae2)]:
+  - @isorouter/core@1.3.0
+
 ## 1.2.1
 
 ### Patch Changes

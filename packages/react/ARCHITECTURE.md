@@ -14,8 +14,8 @@ matched component chain. Routing logic stays in core.
 3. `useRouterState` (`src/hooks.ts`) passes `subscribe` and `getSnapshot` to
    `useSyncExternalStore`, with `getSnapshot` again as the server snapshot.
 4. `RouterView` (internal) picks what to render: the `error` prop on an error,
-   then `notFound` on not-found, then `components[0]`, then `loading`, then
-   nothing.
+   then `notFound` on not-found, then `blocked` on a blocked first load, then
+   `components[0]`, then `loading`, then nothing.
 5. `Outlet` reads its depth from context, renders `components[depth + 1]` and
    provides that depth to its subtree.
 
@@ -33,8 +33,8 @@ matched component chain. Routing logic stays in core.
 
 ## Edge cases
 
-- **Missing fallback props.** On error and not-found, `components` is empty. If
-  the matching prop is absent, `loading` renders instead, or nothing.
+- **Missing fallback props.** On error, not-found and blocked, `components` is empty.
+  If the matching prop is absent, `loading` renders instead, or nothing.
 - **`loading` between pages.** The previous components stay while navigating, so
   `loading` shows only when there is nothing to keep: before the first commit,
   or when leaving an error or not-found state.
@@ -58,6 +58,7 @@ matched component chain. Routing logic stays in core.
 - "does not leak a subscription when effects double-fire"
 - "renders the loading prop before the first commit"
 - "renders null for a not-found status when no notFound prop is given"
+- "renders the blocked prop when the first load is blocked"
 - "renders null for an error status when no error prop is given"
 - "renders a 2-level nested route parent -> child"
 - "merges className with activeClassName and sets aria-current when active"

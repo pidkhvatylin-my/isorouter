@@ -21,7 +21,8 @@ export interface GuardContext {
 /**
  * Navigation guard. Runs root → leaf before the matched components commit.
  *  - `undefined` / `true` → allow
- *  - `false`              → block (current URL is restored)
+ *  - `false`              → block (current URL is restored; on the first load
+ *                           there is none, so the status becomes `"blocked"`)
  *  - `string`             → redirect (replace) to that path
  */
 export type BeforeLoad = (
@@ -74,7 +75,12 @@ export interface RouterOptions {
 }
 
 /** Lifecycle state of the current navigation. */
-export type RouterStatus = "idle" | "navigating" | "not-found" | "error";
+export type RouterStatus =
+  | "idle"
+  | "navigating"
+  | "not-found"
+  | "blocked"
+  | "error";
 
 export interface RouterSnapshot<C> {
   /** Components for the matched chain, in render order (component-less routes removed). */

@@ -16,10 +16,13 @@ declare module "../../src/types" {
 declare global {
   interface Window {
     __slowLog: string[];
+    /** Ids for which the `/gate/:id` guard blocks. */
+    __closedGates: Set<string>;
   }
 }
 
 window.__slowLog = [];
+window.__closedGates = new Set();
 
 const Home: PageComponent = () => `<h1>Home</h1><p data-testid="page">home</p>`;
 
@@ -44,6 +47,9 @@ const RedirectTarget: PageComponent = () =>
 
 const Slow: PageComponent = ({ params }) =>
   `<p data-testid="page">slow:${params.id}</p>`;
+
+const Gate: PageComponent = ({ params }) =>
+  `<p data-testid="page">gate:${params.id}</p>`;
 
 const routes = [
   { path: "/", component: Home, metadata: { title: "Home" } },
@@ -74,6 +80,12 @@ const routes = [
   { path: "redirect-to", component: RedirectTarget },
   { path: "blocked", beforeLoad: () => false, component: Home },
   {
+    path: "gate/:id",
+    component: Gate,
+    beforeLoad: (ctx: GuardContext) =>
+      !window.__closedGates.has(ctx.params.id!),
+  },
+  {
     path: "slow/:id",
     component: Slow,
     beforeLoad: async (ctx: GuardContext) => {
@@ -93,6 +105,8 @@ function render(snapshot: RouterSnapshot<PageComponent>): void {
   let html: string;
   if (snapshot.status === "not-found") {
     html = `<h1>404</h1><p data-testid="page">not-found</p>`;
+  } else if (snapshot.status === "blocked") {
+    html = `<h1>Blocked</h1><p data-testid="page">blocked</p>`;
   } else if (snapshot.status === "error") {
     html = `<h1>Error</h1><pre data-testid="page">${String(snapshot.error)}</pre>`;
   } else {

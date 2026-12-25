@@ -189,7 +189,7 @@ interface RouterSnapshot<C> {
   components: C[];
   params: Record<string, string>;
   url: URL;
-  status: "idle" | "navigating" | "not-found" | "error";
+  status: "idle" | "navigating" | "not-found" | "blocked" | "error";
   error: unknown;
   /** Shallow-merged metadata from the matched chain, root → leaf. */
   metadata: RouteMetadata;
@@ -229,7 +229,8 @@ interface GuardContext {
 type BeforeLoad = (ctx: GuardContext) => Awaitable<void | boolean | string>;
 ```
 
-Return nothing/`true` to allow, `false` to block (current URL restored), or a
+Return nothing/`true` to allow, `false` to block (current URL restored, or
+`status: "blocked"` on the first load), or a
 same-origin `string` to redirect (`replace`); a cross-origin string throws
 (`status: "error"`) rather than navigating. See
 [Navigation guards](../guide/guards).
@@ -258,7 +259,7 @@ interface RouterSnapshot<C> {
   components: C[];
   params: Record<string, string>;
   url: URL;
-  status: "idle" | "navigating" | "not-found" | "error";
+  status: "idle" | "navigating" | "not-found" | "blocked" | "error";
   error: unknown;
   metadata: RouteMetadata;
 }

@@ -109,15 +109,18 @@ import { router } from "./router";
   <RouterView :router="router">
     <template #loading><Spinner /></template>
     <template #notFound><NotFound /></template>
+    <template #blocked><NoAccess /></template>
     <template #error="{ error }"><ErrorPage :error="error" /></template>
   </RouterView>
 </template>
 ```
 
 - `notFound` — rendered when `snapshot.status === "not-found"`.
+- `blocked` — rendered when `snapshot.status === "blocked"`: a guard returned
+  `false` on the first load, so there was no page to go back to.
 - `error` — receives `{ error: snapshot.error }` when status is `"error"`.
 - `loading` — when there's no matched root component yet (e.g. before the first
-  commit) and neither `error` nor `notFound` applies.
+  commit) and none of the others applies.
 
 Otherwise renders the root matched component, `snapshot.components[0]`.
 
