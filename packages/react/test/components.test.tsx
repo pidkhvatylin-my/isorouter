@@ -122,6 +122,24 @@ describe("<Router>", () => {
     expect(screen.queryByTestId("page")).not.toBeInTheDocument();
   });
 
+  it("renders the blocked prop when the first load is blocked", async () => {
+    const router = createRouter([
+      { path: "/", component: Home, beforeLoad: () => false },
+    ]);
+    render(
+      <Router
+        router={router}
+        loading={<p data-testid="page">loading</p>}
+        blocked={<p data-testid="page">blocked</p>}
+      />,
+    );
+    await act(async () => {
+      await flush();
+    });
+
+    expect(screen.getByTestId("page")).toHaveTextContent("blocked");
+  });
+
   it("renders error(err) when the route status is 'error'", async () => {
     const router = createRouter(errorRoutes);
     render(
