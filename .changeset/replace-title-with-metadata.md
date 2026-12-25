@@ -36,7 +36,8 @@ metadata?: RouteMetadata | ((ctx: MetadataContext) => RouteMetadata);
 - `MetadataContext = { params, url, pathname }` — narrower than
   `GuardContext` (no `signal`, no `navigationType`): metadata functions must
   be **synchronous and pure**. They run just before the final commit emit, so
-  they never fire for a blocked, redirected or aborted navigation.
+  they never fire for a blocked, redirected or aborted navigation. Returning a
+  promise, a string or an array is an error: `status: "error"` and `onError`.
 - The matched chain's metadata is **shallow-merged root → leaf** into
   `snapshot.metadata` — a child's keys override its parent's, but a key the
   child doesn't set still comes from an ancestor. This is a **behaviour

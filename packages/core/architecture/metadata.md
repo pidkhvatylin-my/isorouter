@@ -12,9 +12,12 @@ and never interprets it.
 
 1. After components have loaded, `#buildMetadata` walks the chain root to leaf.
 2. A function is called with the context; an object is used as is.
-3. Results are shallow-merged, so a child's key replaces its parent's and other
+3. `assertMetadata` rejects anything but an object with a `TypeError`, which gives
+   status `error` and calls `onError`. `null` and `undefined` count as no
+   metadata.
+4. Results are shallow-merged, so a child's key replaces its parent's and other
    keys are inherited.
-4. The result is published as `snapshot.metadata`, in the same emit as the
+5. The result is published as `snapshot.metadata`, in the same emit as the
    components.
 
 ## Invariants
@@ -23,13 +26,14 @@ and never interprets it.
 - `RouteMetadata` is empty on purpose. Users declare fields by augmenting
   `@isorouter/core`, also when they use an adapter.
 - Metadata functions do not run for blocked, redirected or aborted navigations.
-- Metadata is `{}` for `not-found` and `error`.
+- Metadata is `{}` for `not-found`, `blocked` and `error`. That object is frozen,
+  because every router shares it.
 
 ## Edge cases
 
 - **The merge is shallow.** A nested object replaces the parent's whole object.
-- **Functions must be synchronous.** An async function yields a promise, which
-  spreads to nothing: its data is lost without an error.
+- **Functions must be synchronous.** An async function yields a promise, which is
+  an error. If that promise rejects, only the router's own error is reported.
 - **A function that throws** turns the commit into `error`, although the
   components had loaded.
 - **Context.** At runtime the function receives the full guard context. Only
@@ -44,6 +48,9 @@ and never interprets it.
 - "invokes the function form with { params, url, pathname }"
 - "is {} on a not-found navigation"
 - "is not invoked for a blocked navigation"
+- "shares one frozen empty object, so a write cannot leak between routers"
+- "treats a function that returns nothing as no metadata"
+- "reports a metadata function that throws"
 - "lands in the same snapshot as components on commit"
 
-Untested: async functions and functions that throw.
+A table test there covers promises, strings and arrays.

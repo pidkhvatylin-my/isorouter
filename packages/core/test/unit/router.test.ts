@@ -835,6 +835,85 @@ describe("metadata", () => {
     expect(metadataFn).not.toHaveBeenCalled();
   });
 
+  it("shares one frozen empty object, so a write cannot leak between routers", async () => {
+    const router = new Router([{ path: "/", component: "home" }] as const);
+    router.start();
+    await flush();
+
+    const { metadata } = router.getSnapshot();
+    expect(() => {
+      (metadata as { title?: string }).title = "leaked";
+    }).toThrow(TypeError);
+    expect(new Router(basicRoutes).getSnapshot().metadata).toEqual({});
+  });
+
+  it.each([
+    ["a promise", () => Promise.resolve({ title: "Late" }), "a promise"],
+    ["a rejected promise", () => Promise.reject(new Error("x")), "a promise"],
+    ["a string", () => "About", "a string"],
+    ["an array", () => ["About"], "an array"],
+    ["a static string", "About", "a string"],
+  ])("reports %s instead of an object as an error", async (_, value, got) => {
+    const onError = vi.fn();
+    const routes = [
+      {
+        path: "docs",
+        component: "docs",
+        children: [{ path: "about", component: "about", metadata: value }],
+      },
+    ] as unknown as RouteConfig<string>[];
+    const router = createCoreRouter<RouteConfig<string>[], string>(routes, {
+      onError,
+    });
+    vi.stubGlobal("location", new URL("http://localhost/docs/about"));
+
+    router.start();
+    await flush();
+
+    expect(router.getSnapshot().status).toBe("error");
+    expect(onError).toHaveBeenCalledTimes(1);
+    const [error] = onError.mock.calls[0] as [Error];
+    expect(error).toBeInstanceOf(TypeError);
+    expect(error.message).toContain('"about"');
+    expect(error.message).toContain(got);
+  });
+
+  it("treats a function that returns nothing as no metadata", async () => {
+    const routes = [
+      { path: "/", component: "home", metadata: () => undefined },
+    ] as unknown as RouteConfig<string>[];
+    const router = createCoreRouter<RouteConfig<string>[], string>(routes);
+
+    router.start();
+    await flush();
+
+    expect(router.getSnapshot().status).toBe("idle");
+    expect(router.getSnapshot().metadata).toEqual({});
+  });
+
+  it("reports a metadata function that throws", async () => {
+    const boom = new Error("boom");
+    const onError = vi.fn();
+    const router = new Router(
+      [
+        {
+          path: "/",
+          component: "home",
+          metadata: () => {
+            throw boom;
+          },
+        },
+      ] as const,
+      { onError },
+    );
+
+    router.start();
+    await flush();
+
+    expect(router.getSnapshot().status).toBe("error");
+    expect(onError).toHaveBeenCalledExactlyOnceWith(boom);
+  });
+
   it("lands in the same snapshot as components on commit", async () => {
     const routes = [
       {
