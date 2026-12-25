@@ -36,7 +36,7 @@
   },
   "scripts": {
     "build": "rm -rf dist && rolldown -c && tsc -p tsconfig.build.json",
-    "check": "tsc --noEmit && publint && eslint . && prettier --check .",
+    "check": "tsc --noEmit && tsc -p test/types && publint && eslint . && prettier --check .",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",

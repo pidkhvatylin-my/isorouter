@@ -25,7 +25,7 @@ export function useLocation(): URL {
   return useRouterState().url;
 }
 
-export function useMetadata(): RouteMetadata {
+export function useMetadata(): Partial<RouteMetadata> {
   return useRouterState().metadata;
 }
 

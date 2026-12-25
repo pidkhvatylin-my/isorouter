@@ -31,6 +31,10 @@ merged in. Put the `declare module` block in a file that's part of your
 program (e.g. next to where you create the router) — TypeScript merges it
 globally from there.
 
+If you make a field required, every route that declares `metadata` must set it.
+Reading it still gives `string | undefined`: a page can have no metadata at all,
+for example when the URL matches no route.
+
 ## Declaring metadata on a route
 
 ```ts twoslash

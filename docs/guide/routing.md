@@ -105,7 +105,7 @@ interface RouterSnapshot<C> {
   status: "idle" | "navigating" | "not-found" | "blocked" | "error";
   error: unknown;
   /** Shallow-merged metadata from the matched chain, root → leaf. */
-  metadata: RouteMetadata;
+  metadata: Partial<RouteMetadata>;
 }
 ```
 

@@ -20,7 +20,7 @@ npm install @isorouter/vue
 | `useParams`       | composable  | `ComputedRef<Record<string, string>>`.                               |
 | `useLocation`     | composable  | `ComputedRef<URL>`.                                                   |
 | `useNavigate`     | composable  | `(to, opts?) => void` delegating to `router.navigate`.               |
-| `useMetadata`     | composable  | `ComputedRef<RouteMetadata>` of `snapshot.metadata`.                  |
+| `useMetadata`     | composable  | `ComputedRef<Partial<RouteMetadata>>` of `snapshot.metadata`.         |
 | `lazy`            | function    | Re-exported from `@isorouter/core`.                                   |
 
 ## Types

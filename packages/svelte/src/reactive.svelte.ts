@@ -35,7 +35,7 @@ export class SvelteRouter<
     return this.#core.getSnapshot();
   }
 
-  get metadata(): RouteMetadata {
+  get metadata(): Partial<RouteMetadata> {
     return this.current.metadata;
   }
 

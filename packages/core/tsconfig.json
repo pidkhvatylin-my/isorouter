@@ -11,5 +11,6 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
   },
-  "include": ["src", "test", "e2e"]
+  "include": ["src", "test", "e2e"],
+  "exclude": ["test/types"]
 }

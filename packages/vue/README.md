@@ -139,7 +139,7 @@ instance provided there).
 - **`useLocation()`** — a `ComputedRef<URL>` of the current location.
 - **`useNavigate()`** — `(to, opts?: { replace?: boolean; state?: unknown }) => void`
   delegating to `router.navigate`.
-- **`useMetadata()`** — a `ComputedRef<RouteMetadata>` of `snapshot.metadata`.
+- **`useMetadata()`** — a `ComputedRef<Partial<RouteMetadata>>` of `snapshot.metadata`.
 
 ## Route metadata
 

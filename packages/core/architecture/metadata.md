@@ -25,6 +25,11 @@ and never interprets it.
 - Core never writes to `document`. Apps apply metadata, usually in `onCommit`.
 - `RouteMetadata` is empty on purpose. Users declare fields by augmenting
   `@isorouter/core`, also when they use an adapter.
+- Every field is optional when read: `snapshot.metadata` is a
+  `Partial<RouteMetadata>`. A route that declares metadata must set the required
+  fields.
+- `title` on a route is a type error, so configs from 1.x do not lose their
+  titles unnoticed. At runtime it is ignored.
 - Metadata functions do not run for blocked, redirected or aborted navigations.
 - Metadata is `{}` for `not-found`, `blocked` and `error`. That object is frozen,
   because every router shares it.
@@ -40,6 +45,8 @@ and never interprets it.
   `params`, `url` and `pathname` are part of the contract.
 
 ## Tests
+
+`test/types/metadata.test-d.ts` covers the types.
 
 `test/unit/router.test.ts`:
 

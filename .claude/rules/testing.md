@@ -24,6 +24,8 @@ paths:
 - Adapter type tests are `test/types/register.test-d.ts` and run with
   `npm run test`. They augment `Register` for the whole type-check program, so
   they cannot show what an unregistered router looks like.
+- Core's type tests are in `packages/core/test/types/`. They have their own
+  `tsconfig.json` and run with `npm run check`.
 - Matcher changes extend `packages/core/test/unit/matcher/`. Only
   `property.test.ts` uses fast-check; `stress.test.ts` is example-based.
 

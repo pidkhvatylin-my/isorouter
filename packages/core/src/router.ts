@@ -29,7 +29,7 @@ export type Unsubscribe = () => void;
 const NOOP = () => undefined;
 const SAFE_ORIGIN = "http://localhost/";
 /** Shared by every router, hence frozen. */
-const EMPTY_METADATA: RouteMetadata = Object.freeze({});
+const EMPTY_METADATA: Partial<RouteMetadata> = Object.freeze({});
 
 function initialUrl(): URL {
   return new URL(typeof location !== "undefined" ? location.href : SAFE_ORIGIN);
@@ -498,7 +498,10 @@ export class Router<const T extends readonly RouteConfig<C>[], C = unknown> {
     );
   }
 
-  #buildMetadata(chain: RouteConfig<C>[], ctx: MetadataContext): RouteMetadata {
+  #buildMetadata(
+    chain: RouteConfig<C>[],
+    ctx: MetadataContext,
+  ): Partial<RouteMetadata> {
     let out = EMPTY_METADATA;
 
     for (const route of chain) {
