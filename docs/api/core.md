@@ -123,8 +123,9 @@ interface RouteConfig<C = unknown> {
 ```
 
 - **`path`** — `"users/:id"` for a param, `"files/*"` for a catch-all splat
-  (`params["*"]` gets the remaining path, decoded). Static > param > splat,
-  regardless of declaration order; ties broken by source order.
+  (`params["*"]` gets the remaining path, decoded). Siblings are
+  compared segment by segment, left to right (static > param > end of path >
+  splat), regardless of declaration order; ties broken by source order.
 - **`index`** — matches when the parent's path is matched exactly (no remaining
   segments).
 - **`component`** — a value, or `lazy(() => import("./Page"))`. Routes with no
