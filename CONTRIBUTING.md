@@ -76,10 +76,15 @@ by CI:
 git switch 2.x
 npx changeset            # add changeset(s); use "major" for all four public packages
 npx changeset version    # bumps to 2.0.0-alpha.N and updates CHANGELOGs
+git add -A && git commit -m "Version Packages (alpha)"
 npm run build
 npx changeset publish    # respects pre.json → publishes to the `alpha` dist-tag
 git push --follow-tags
 ```
+
+Commit before you publish: `changeset version` does not commit by itself, and
+`changeset publish` tags the current commit. Without that step the tags point at
+the old versions and the bump never gets pushed.
 
 Always publish with `changeset publish`, which honors pre mode — never a
 bare `npm publish`, which would target `latest`. Manual publishes like this
