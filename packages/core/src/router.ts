@@ -28,7 +28,8 @@ export type Unsubscribe = () => void;
 
 const NOOP = () => undefined;
 const SAFE_ORIGIN = "http://localhost/";
-const EMPTY_METADATA: RouteMetadata = {};
+/** Shared by every router, hence frozen. */
+const EMPTY_METADATA: RouteMetadata = Object.freeze({});
 
 function initialUrl(): URL {
   return new URL(typeof location !== "undefined" ? location.href : SAFE_ORIGIN);
@@ -61,6 +62,30 @@ interface Origin {
   url: string;
   state: unknown;
   status: RouterStatus;
+}
+
+/**
+ * Reject metadata that would spread into nothing or into garbage: a promise
+ * loses its data, a string or an array becomes numbered keys.
+ */
+function assertMetadata(value: unknown, route: RouteConfig): void {
+  const isPromise = typeof (value as PromiseLike<unknown>).then === "function";
+
+  if (typeof value === "object" && !Array.isArray(value) && !isPromise) return;
+
+  // The error below replaces the promise's own; do not report both.
+  if (isPromise) Promise.resolve(value).catch(NOOP);
+
+  const got = isPromise
+    ? "a promise (metadata functions must be synchronous)"
+    : Array.isArray(value)
+      ? "an array"
+      : `a ${typeof value}`;
+
+  throw new TypeError(
+    `[isorouter] metadata of route "${route.path ?? "(no path)"}" must be an ` +
+      `object, got ${got}`,
+  );
 }
 
 // ─── Public API ───────────────────────────────────────────────────────────────
@@ -474,17 +499,19 @@ export class Router<const T extends readonly RouteConfig<C>[], C = unknown> {
   }
 
   #buildMetadata(chain: RouteConfig<C>[], ctx: MetadataContext): RouteMetadata {
-    let out: RouteMetadata | null = null;
+    let out = EMPTY_METADATA;
 
     for (const route of chain) {
       const m = route.metadata;
+      const value = typeof m === "function" ? m(ctx) : m;
 
-      if (m == null) continue;
+      if (value == null) continue;
 
-      out = { ...(out ?? {}), ...(typeof m === "function" ? m(ctx) : m) };
+      assertMetadata(value, route);
+      out = { ...out, ...value };
     }
 
-    return out ?? EMPTY_METADATA;
+    return out;
   }
 }
 

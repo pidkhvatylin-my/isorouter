@@ -83,6 +83,10 @@ Metadata functions are evaluated **just before the final commit emit** — they
 never run for a navigation that's blocked, redirected, or superseded/aborted
 by a newer one.
 
+A function that throws, or that returns something other than an object, such as a
+promise from an `async` function, moves the snapshot to `status: "error"` and
+calls `onError`. Load async data in a guard or a component instead.
+
 ## Merge rule: shallow, root → leaf
 
 Every route in the matched chain that declares `metadata` contributes to
@@ -125,7 +129,7 @@ router's job.
 :::
 
 A route with no `metadata` (and no matching ancestor) resolves to `{}` — the
-same empty object every time, so it never breaks referential-equality checks
+same frozen empty object every time, so it never breaks referential-equality checks
 downstream. `not-found`, `blocked` and `error` snapshots also reset `metadata` to `{}`.
 
 ## Applying metadata
