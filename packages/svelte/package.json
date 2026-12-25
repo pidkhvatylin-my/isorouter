@@ -21,7 +21,7 @@
   ],
   "type": "module",
   "engines": {
-    "node": "^20.19.0 || >=22.12.0"
+    "node": ">=22.13.0"
   },
   "sideEffects": false,
   "files": [
@@ -58,12 +58,12 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@isorouter/test-utils": "^1.0.0",
-    "@playwright/test": "^1.60.0",
+    "@playwright/test": "^1.66.1",
     "@sveltejs/package": "^2.3.0",
     "@sveltejs/vite-plugin-svelte": "^7.1.2",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/svelte": "^5.3.1",
-    "@types/node": "^24.13.2",
+    "@types/node": "^22.13.0",
     "@vitest/coverage-v8": "^4.1.0",
     "eslint": "^10.5.0",
     "eslint-config-prettier": "^10.1.8",
