@@ -55,6 +55,14 @@ the router throws instead of navigating and the snapshot moves to
 are unaffected.
 :::
 
+## Blocking the first load
+
+When the very first URL is blocked, there is no earlier page to go back to. The
+URL stays as it is and the snapshot moves to `status: "blocked"` with no
+components. Show something for it with the adapter's `blocked` prop (React),
+slot (Vue) or snippet (Svelte); without one, `loading` is shown. If you have a
+better place to send the visitor, return a path to redirect instead.
+
 ## Async guards & the abort signal
 
 Guards can be `async`. Because navigations can be superseded (the user clicks
