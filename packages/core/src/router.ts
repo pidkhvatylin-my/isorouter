@@ -64,6 +64,10 @@ interface Origin {
   status: RouterStatus;
 }
 
+/** The final state of a navigation; `error` and `metadata` default to empty. */
+type PublishedResult<C> = Omit<RouterSnapshot<C>, "error" | "metadata"> &
+  Partial<Pick<RouterSnapshot<C>, "error" | "metadata">>;
+
 /**
  * Reject metadata that would spread into nothing or into garbage: a promise
  * loses its data, a string or an array becomes numbered keys.
@@ -149,12 +153,34 @@ export class Router<const T extends readonly RouteConfig<C>[], C = unknown> {
   }
 
   /** Emit the final state of a navigation. */
-  #publish(
-    result: Omit<RouterSnapshot<C>, "error" | "metadata"> &
-      Partial<Pick<RouterSnapshot<C>, "error" | "metadata">>,
-  ): void {
+  #publish(result: PublishedResult<C>): void {
     this.#trackOrigin(result.status);
     this.#emit({ error: null, metadata: EMPTY_METADATA, ...result });
+  }
+
+  /**
+   * Publish the result of a navigation and report it to `onCommit`. An error
+   * thrown there is reported once, without calling `onCommit` again for it.
+   */
+  #finish(result: PublishedResult<C>): void {
+    this.#publish(result);
+
+    const committed = this.#snapshot;
+
+    try {
+      this.#options.onCommit?.(committed);
+    } catch (err) {
+      // Keep the original error, or the newer navigation `onCommit` started.
+      if (committed.status !== "error" && this.#snapshot === committed)
+        this.#publish({
+          components: [],
+          params: {},
+          url: committed.url,
+          status: "error",
+          error: err,
+        });
+      this.#options.onError?.(err);
+    }
   }
 
   /** Remember the current history entry as the home of the published page. */
@@ -302,7 +328,7 @@ export class Router<const T extends readonly RouteConfig<C>[], C = unknown> {
     }
 
     // The first load itself is blocked: there is nothing to return to.
-    this.#publish({
+    this.#finish({
       components: [],
       params: {},
       url: blockedUrl,
@@ -400,7 +426,7 @@ export class Router<const T extends readonly RouteConfig<C>[], C = unknown> {
       const matched = matchRoutes(this.routes, url.pathname);
 
       if (!matched) {
-        this.#publish({
+        this.#finish({
           components: [],
           params: {},
           url,
@@ -456,19 +482,17 @@ export class Router<const T extends readonly RouteConfig<C>[], C = unknown> {
 
       const metadata = this.#buildMetadata(matched.chain, ctx);
 
-      this.#publish({
+      this.#finish({
         components,
         params: matched.params,
         url,
         status: "idle",
         metadata,
       });
-
-      this.#options.onCommit?.(this.#snapshot);
     } catch (err) {
       if (abortController.signal.aborted) return;
 
-      this.#publish({
+      this.#finish({
         components: [],
         params: {},
         url,
