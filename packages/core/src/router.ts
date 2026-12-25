@@ -65,6 +65,8 @@ export class Router<const T extends readonly RouteConfig<C>[], C = unknown> {
   #subs = new Set<(s: RouterSnapshot<C>) => void>();
   #commitAbort: AbortController | null = null;
   #started = false;
+  /** Whether there is a page to restore; restoring a blocked one would loop. */
+  #canRestore = false;
   #listener = (e: NavigateEvent) => this.#onNavigate(e);
 
   constructor(routes: T, options: RouterOptions = {}) {
@@ -96,6 +98,12 @@ export class Router<const T extends readonly RouteConfig<C>[], C = unknown> {
     this.#snapshot = { ...this.#snapshot, ...patch };
 
     for (const fn of this.#subs) fn(this.#snapshot);
+  }
+
+  /** Emit the final state of a navigation. */
+  #publish(result: Omit<RouterSnapshot<C>, "error"> & { error?: unknown }) {
+    this.#canRestore = result.status !== "blocked";
+    this.#emit({ error: null, ...result });
   }
 
   // ─── Lifecycle ────────────────────────────────────────────────────────────
@@ -201,12 +209,11 @@ export class Router<const T extends readonly RouteConfig<C>[], C = unknown> {
       const matched = matchRoutes(this.routes, url.pathname);
 
       if (!matched) {
-        this.#emit({
+        this.#publish({
           components: [],
           params: {},
           url,
           status: "not-found",
-          error: null,
         });
         return;
       }
@@ -227,7 +234,15 @@ export class Router<const T extends readonly RouteConfig<C>[], C = unknown> {
         if (abortController.signal.aborted) return;
 
         if (result === false) {
-          this.#navigateRaw(this.#snapshot.url.href, true); // restore
+          if (this.#canRestore)
+            this.#navigateRaw(this.#snapshot.url.href, true); // restore
+          else
+            this.#publish({
+              components: [],
+              params: {},
+              url,
+              status: "blocked",
+            });
           return;
         }
 
@@ -252,12 +267,11 @@ export class Router<const T extends readonly RouteConfig<C>[], C = unknown> {
       const components = await this.#resolve(matched.chain);
       if (abortController.signal.aborted) return;
 
-      this.#emit({
+      this.#publish({
         components,
         params: matched.params,
         url,
         status: "idle",
-        error: null,
       });
 
       this.#applyTitle(matched.chain, ctx);
@@ -265,7 +279,7 @@ export class Router<const T extends readonly RouteConfig<C>[], C = unknown> {
     } catch (err) {
       if (abortController.signal.aborted) return;
 
-      this.#emit({
+      this.#publish({
         components: [],
         params: {},
         url,
