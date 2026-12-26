@@ -167,3 +167,62 @@ Minified, then gzipped, with the repository's rolldown:
    Should a root splat be left out of `Href`?
 2. `fail` waits for layouts that are not loaded yet before it shows an `error` screen. Until
    then the status is `navigating`. Is that better than the next screen up at once?
+
+## Review of both versions
+
+Done on 2026-12-26, on commit 683aa0d. Each suite was also run on the code of the other
+version, in a scratch copy.
+
+| Run                                                       | Passed | Failed |
+| --------------------------------------------------------- | ------ | ------ |
+| v2 scenarios on v2, Chromium, main                        | 95     | 0      |
+| v2 scenarios on v2, Chromium, fallback                    | 90     | 0      |
+| v2 scenarios on `src/`, Chromium, main, without GRD-10    | 48     | 44     |
+| Unit tests of `src/` on v2, with an extended fake         | 177    | 25     |
+| `guards.spec.ts` of `src/` on v2, Chromium, fallback      | 15     | 2      |
+| `guards.spec.ts` of `src/` on `src/`, same browser set-up | 17     | 0      |
+| Unit tests of the React, Vue and Svelte adapters on v2    | 65     | 0      |
+
+The fake of `src/` has no `destination.getState`, so it was added for that run. As above, a
+failure is not always a bug: some of the 25 come from other error texts, from `undefined`
+instead of `null`, and from tests that change `location` but not `navigation.currentEntry`.
+
+### Bugs in `src/` that v2 does not have
+
+- `status` stays `navigating` for ever after a hash change, a download or Stop while a page
+  loads, and after a subscriber that throws (INT-4, INT-6, INT-7, INT-9, LIF-7).
+- A pathless layout spoils the choice of a route (MAT-5). `/about` inside it loses to a
+  sibling `:id` declared earlier, and an earlier layout without a match hides `/`.
+- `Href` leaves out the children of pathless layouts, so `navigate("/login")` is a type error.
+- Redirect chains have no limit (GRD-10).
+- A redirect loses the history state (GRD-13), a lazy component can load twice (SCR-2), and
+  `back()` or `forward()` at the end of the history gives an unhandled rejection (INT-12).
+
+### Problems in v2
+
+- **Fallback: a slow navigation right after a block ends in an error.** The page shows
+  `AbortError` instead of the new page. Test of `src/`: "a slow navigation that overtakes the
+  restore wins". Likely cause, not confirmed: `handleRestore` relies on `preventDefault()`,
+  and a traversal cannot always be cancelled.
+- **Fallback: a block after an unfinished replace** returns to the URL of that replace, not to
+  the page on screen. Test of `src/`: "a block after an unfinished replace restores the URL".
+  To decide: a bug, or right by INT-9.
+- The `loading` snapshot has the new `url` with the `metadata` of the old page.
+- `buildMetadata` rejects only `instanceof Promise`; `src/` rejects every thenable.
+- `component: null` ends up in `components`; `src/` leaves it out.
+- The public API is smaller: no `matchRoutes`, `RouteMatch`, `RouteTemplate`, `Unsubscribe`,
+  `ScrollMode`, `NavigationKind` or `router.routes`. `AnyRouter` is not generic, so the Vue
+  adapter does not compile.
+- `error` is `undefined` instead of `null` when there is none.
+
+### To mention in a migration guide
+
+- With `precommitHandler`, `location.href` inside a guard is still the old URL. Use `ctx.url`.
+- Two tests of `src/` expect the blocked URL to stay in history. On the main path it does not,
+  which is better, so the tests should change.
+
+### Proposal, not decided
+
+Take the engine of v2 and keep the public API, metadata checks and tests of `src/`. Fix the
+fallback first. Dropping the polyfill, with a mode for browsers without the Navigation API, is
+a separate idea.
